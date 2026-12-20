@@ -31,7 +31,8 @@ jobs:
 
   site-e2e:
     name: Site/PWA no Chromium (ponta a ponta)
-    runs-on: ubuntu-latest
+    # Playwright 1.56 ainda não instala o Chromium no ubuntu-latest (26.04): fixa a 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +47,8 @@ jobs:
 
   native:
     name: App Expo (typecheck, bundle Android, testes de interface)
-    runs-on: ubuntu-latest
+    # Playwright 1.56 ainda não instala o Chromium no ubuntu-latest (26.04): fixa a 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,5 +90,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Testes de interface do app nativo (react-native-web)
         run: node --test tests/e2e/native-web.e2e.mjs
+        env:
+          NATIVE_WEB_DIR: dist-web
+      - name: NEON STEP DX no navegador (Skia/CanvasKit + react-native-web)
+        run: node --test tests/e2e/arcade-web.e2e.mjs
         env:
           NATIVE_WEB_DIR: dist-web

@@ -153,6 +153,7 @@
    */
   function snapshotSession(o) {
     const items = [];
+    const skippedList = [];
     let sets = 0;
     let total = 0;
     let volume = 0;
@@ -163,6 +164,7 @@
       total += n;
       const done = (o.getDone(e) || []).slice(0, n).filter(Boolean).length;
       sets += done;
+      if (typeof o.getSkipped === 'function' && o.getSkipped(e) && done < n) skippedList.push({ id: e.id, nome: e.nome });
       if (done > 0) {
         const reps = Math.max(1, Math.min(MAX_REPS, Math.trunc(Number(c.reps)) || 1));
         const peso = Math.max(0, Math.min(MAX_WEIGHT, toNumber(c.peso)));
@@ -170,7 +172,7 @@
         items.push({ id: e.id, nome: e.nome, series: done, reps, peso });
       }
     }
-    return {
+    const out = {
       date: o.date,
       time: o.time || '',
       treino: o.treino,
@@ -179,6 +181,35 @@
       volume: round1(volume),
       items,
     };
+    if (skippedList.length) out.skipped = skippedList;   // só aparece quando a pessoa disse "não vou fazer"
+    return out;
+  }
+
+  /** Hora "HH:MM" sempre com dois dígitos (ordena certo como texto em qualquer aparelho). */
+  function clockTime(d) {
+    const x = d instanceof Date ? d : new Date();
+    return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
+  }
+
+  /** Histórico em ordem cronológica (data e depois hora); empates mantêm a ordem original. Recordes e sequência dependem disso. */
+  function sortSessions(sessions) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const k = (x) => String(x.date || '') + ' ' + String(x.time || '').padStart(5, '0');
+    return list.map((x, i) => ({ x, i })).sort((a, b) => (k(a.x) < k(b.x) ? -1 : k(a.x) > k(b.x) ? 1 : a.i - b.i)).map((o) => o.x);
+  }
+
+  /** Grava o treino do dia: se já há registro do mesmo treino nessa data, ele é ATUALIZADO (nunca duplica). */
+  function upsertSession(sessions, session) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const replaced = list.some((x) => x.date === session.date && x.treino === session.treino);
+    return { sessions: sortSessions(list.filter((x) => !(x.date === session.date && x.treino === session.treino)).concat([session])), replaced };
+  }
+
+  /** Apaga UM registro do histórico: o treino daquela data e hora (só o primeiro que casar, se houver repetidos). */
+  function removeSession(sessions, date, treino, time) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const i = list.findIndex((x) => x.date === date && x.treino === treino && String(x.time || '') === String(time || ''));
+    return i < 0 ? list : list.slice(0, i).concat(list.slice(i + 1));
   }
 
   /**
@@ -256,7 +287,11 @@
     return withCount(target === cur ? cur - 1 : target, total);
   }
 
-  /** Situação de cada exercício de um treino: [{id,total,done,complete}] + totais e percentual. */
+  /**
+   * Situação de cada exercício de um treino: [{id,total,done,complete,skipped}] + totais e percentual.
+   * `skipped` = a pessoa disse "não vou fazer este exercício" (opcional: `getSkipped`). Pulado conta como RESOLVIDO (o treino pode terminar),
+   * mas não soma séries nem percentual. `firstIncomplete` = primeiro exercício que não está feito nem pulado.
+   */
   function workoutProgress(o) {
     const list = [];
     let sets = 0;
@@ -265,25 +300,37 @@
       if (e.treino !== o.treino) continue;
       const t = clampSeries((o.getConf(e) || {}).series);
       const d = doneCount(o.getDone(e), t);
-      list.push({id: e.id, total: t, done: d, complete: d >= t});
+      const skipped = typeof o.getSkipped === 'function' ? !!o.getSkipped(e) : false;
+      list.push({id: e.id, total: t, done: d, complete: d >= t, skipped});
       sets += d;
       total += t;
     }
-    return {list, sets, total, percent: Math.min(100, Math.round((100 * sets) / Math.max(1, total))), firstIncomplete: list.findIndex((x) => !x.complete)};
+    return {
+      list, sets, total,
+      percent: Math.min(100, Math.round((100 * sets) / Math.max(1, total))),
+      firstIncomplete: list.findIndex((x) => !x.complete && !x.skipped),
+      skippedCount: list.filter((x) => x.skipped && !x.complete).length,
+    };
+  }
+
+  /** Marca/desmarca um exercício como "não vou fazer" (devolve um NOVO vetor de ids, sem repetir). */
+  function setSkipped(ids, id, on) {
+    const base = (Array.isArray(ids) ? ids : []).filter((x) => x !== id);
+    return on ? [...base, id] : base;
   }
 
   /**
    * O que mostrar depois do descanso (ou ao concluir uma série):
    *  - 'same'     : o exercício atual ainda tem séries (índice igual)
-   *  - 'exercise' : próximo exercício incompleto (primeiro depois do atual; se não houver, o primeiro antes dele)
-   *  - 'done'     : tudo completo
+   *  - 'exercise' : próximo exercício incompleto e NÃO pulado (primeiro depois do atual; se não houver, o primeiro antes dele)
+   *  - 'done'     : tudo completo ou pulado
    */
   function nextStep(list, i) {
     if (!list.length) return {type: 'done', index: -1};
-    if (list[i] && !list[i].complete) return {type: 'same', index: i};
+    if (list[i] && !list[i].complete && !list[i].skipped) return {type: 'same', index: i};
     for (let k = 1; k < list.length; k++) {
       const j = (i + k) % list.length;
-      if (!list[j].complete) return {type: 'exercise', index: j};
+      if (!list[j].complete && !list[j].skipped) return {type: 'exercise', index: j};
     }
     return {type: 'done', index: -1};
   }
@@ -468,6 +515,10 @@
       for (const it of items) {
         rows.push([s.date, s.time || '', s.treino, it.nome, it.series, it.reps, it.peso, round1(it.series * it.reps * it.peso)]);
       }
+      // "Não vou fazer": entra na planilha com 0 séries, para o registro ficar completo.
+      for (const sk of Array.isArray(s.skipped) ? s.skipped : []) {
+        rows.push([s.date, s.time || '', s.treino, String(sk.nome || sk.id) + ' (não feito)', 0, '', '', 0]);
+      }
     }
     return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
@@ -527,6 +578,10 @@
         sets: Math.max(0, Math.min(500, Math.trunc(Number(s.sets)) || 0)),
         percent: Math.max(0, Math.min(100, Math.trunc(Number(s.percent)) || 0)),
       };
+      const skippedClean = (Array.isArray(s.skipped) ? s.skipped.slice(0, 30) : [])
+        .filter((x) => isObj(x) && ID_RE.test(String(x.id)))
+        .map((x) => ({ id: String(x.id), nome: String(x.nome == null ? '' : x.nome).slice(0, 80) }));
+      if (skippedClean.length) out.skipped = skippedClean;
       if (items.length) {
         out.items = items;
         out.volume = round1(items.reduce((a, it) => a + it.series * it.reps * it.peso, 0));
@@ -540,8 +595,73 @@
       restSet: normalizeRest(obj).restSet,
       sets,
       override,
-      sessions,
+      sessions: sortSessions(sessions),   // em ordem cronológica: recordes e sequência dependem dela
     };
+  }
+
+
+  /* ---------- personalização das fitas (cor, padrão, figurinhas arrastáveis, imagem no rótulo e anotação) ---------- */
+  var DECO_COLORS = 14, DECO_MAX_STICKERS = 6, DECO_MAX_NOTE = 280;
+  var DECO_PATTERNS = ['dots', 'stripes', 'check', 'stars'];
+  var DECO_EDGES = ['check', 'hazard', 'candy'];
+  var DECO_FIT_MODES = ['cover', 'contain', 'stretch'];
+  // Posições iniciais (fração da largura e da altura da fita) das figurinhas que chegam sem posição.
+  var DECO_SLOTS = [[0.88, 0.2], [0.12, 0.8], [0.88, 0.82], [0.12, 0.2], [0.5, 0.9], [0.5, 0.1]];
+  function clampN(v, lo, hi, dflt) { var n = Number(v); if (v === null || v === '' || v === undefined || !isFinite(n)) return dflt; return Math.max(lo, Math.min(hi, n)); }
+  function round2(n) { return Math.round(n * 100) / 100; }
+  // Limpa o que veio do armazenamento ou do formulário: só guarda campos válidos e devolve null quando não sobra nada.
+  // Figurinha: {e: emoji, x, y (0 a 1 sobre a fita), s: tamanho 0.6 a 2.2, r: giro em graus -180 a 180}. Texto solto vira figurinha numa posição padrão.
+  function cleanDeco(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var out = {};
+    var c = Number(raw.color);
+    if (raw.color !== null && raw.color !== undefined && raw.color !== '' && Number.isInteger(c) && c >= 0 && c < DECO_COLORS) out.color = c;
+    if (typeof raw.pattern === 'string' && DECO_PATTERNS.indexOf(raw.pattern) >= 0) out.pattern = raw.pattern;
+    if (typeof raw.edge === 'string' && DECO_EDGES.indexOf(raw.edge) >= 0) out.edge = raw.edge;
+    if (Array.isArray(raw.stickers)) {
+      var list = [];
+      raw.stickers.forEach(function (x) {
+        if (list.length >= DECO_MAX_STICKERS) return;
+        var slot = DECO_SLOTS[list.length % DECO_SLOTS.length];
+        if (typeof x === 'string') {
+          var e0 = x.trim().slice(0, 8);
+          if (e0) list.push({e: e0, x: slot[0], y: slot[1], s: 1, r: 0});
+        } else if (x && typeof x === 'object' && typeof x.e === 'string') {
+          var e1 = x.e.trim().slice(0, 8);
+          if (e1) list.push({e: e1, x: round2(clampN(x.x, 0, 1, slot[0])), y: round2(clampN(x.y, 0, 1, slot[1])), s: round2(clampN(x.s, 0.6, 2.2, 1)), r: Math.round(clampN(x.r, -180, 180, 0))});
+        }
+      });
+      if (list.length) out.stickers = list;
+    }
+    if (typeof raw.note === 'string') { var n = raw.note.replace(/\s+$/g, '').slice(0, DECO_MAX_NOTE); if (n.trim()) out.note = n; }
+    if (typeof raw.image === 'string' && raw.image.length > 0 && raw.image.length <= 600) {
+      out.image = raw.image;
+      // Enquadramento da imagem no rótulo: modo (preencher, inteira ou esticar), zoom de 0,25 a 3 e deslocamento -1 a 1 (0 = centralizada).
+      // Só guarda quando mudou do padrão (preencher, zoom 1, centralizada).
+      var f = raw.imgFit;
+      if (f && typeof f === 'object') {
+        var m = DECO_FIT_MODES.indexOf(f.m) >= 0 ? f.m : 'cover';
+        var z = round2(clampN(f.z, 0.25, 3, 1)), fx = round2(clampN(f.x, -1, 1, 0)), fy = round2(clampN(f.y, -1, 1, 0));
+        if (z !== 1 || fx !== 0 || fy !== 0 || m !== 'cover') out.imgFit = {m: m, z: z, x: fx, y: fy};
+      }
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  // deco: {idDaFita: {...}}. patch === null apaga a personalização daquela fita; um objeto troca os campos informados.
+  function setDeco(deco, id, patch) {
+    var next = {};
+    Object.keys(deco || {}).forEach(function (k) { next[k] = deco[k]; });
+    if (patch === null) { delete next[id]; return next; }
+    var merged = cleanDeco(Object.assign({}, next[id] || {}, patch || {}));
+    if (merged) next[id] = merged; else delete next[id];
+    return next;
+  }
+  // Normaliza o mapa inteiro (ao carregar) e descarta o que é lixo.
+  function cleanDecoMap(map) {
+    var out = {};
+    if (!map || typeof map !== 'object') return out;
+    Object.keys(map).forEach(function (k) { var d = cleanDeco(map[k]); if (d) out[k] = d; });
+    return out;
   }
 
   return {
@@ -559,6 +679,10 @@
     apkAsset,
     releaseNotes,
     snapshotSession,
+    clockTime,
+    sortSessions,
+    upsertSession,
+    removeSession,
     annotateRecords,
     personalBests,
     totalVolume,
@@ -568,6 +692,7 @@
     tapSeries,
     workoutProgress,
     nextStep,
+    setSkipped,
     REST_MAX,
     normalizeRest,
     restPlan,
@@ -587,5 +712,8 @@
     formatClock,
     sessionsToCsv,
     validateBackup,
+    cleanDeco,
+    setDeco,
+    cleanDecoMap,
   };
 });

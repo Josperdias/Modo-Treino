@@ -13,6 +13,26 @@ for ex in web:
         assert (ROOT/'site'/ex['imagem']).is_file(),ex
     if ex['imagemAlternativa']:
         assert (ROOT/'site'/ex['imagemAlternativa']).is_file(),ex
+# Camila Camomila tem a própria ilustração em todo exercício que tem arte do movimento (a partir da 1.4.17), no site e no app.
+data_ts=(ROOT/'native/src/data.ts').read_text()
+for ex in web:
+    if ex['imagem']:
+        assert ex['imagemAlternativa'], f"{ex['id']}: falta a ilustração da Camila"
+        nome=ex['imagemAlternativa'].split('/')[-1]
+        assert (ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg')).is_file(), nome
+        assert f"'{nome}': require(" in data_ts, f'{nome} não está no mapa de imagens do app (native/src/data.ts)'
+# O quadro da ilustração toma a forma da imagem: cada arquivo do app tem a proporção certa em RATIO (native/src/data.ts).
+def jpeg_size(path):
+    b=path.read_bytes(); i=2
+    while i < len(b):
+        assert b[i]==0xFF, path; m=b[i+1]; n=int.from_bytes(b[i+2:i+4],'big')
+        if m in (0xC0,0xC1,0xC2): return int.from_bytes(b[i+7:i+9],'big'), int.from_bytes(b[i+5:i+7],'big')
+        i+=2+n
+    raise AssertionError(path)
+ratios=dict((k,float(v)) for k,v in re.findall(r"'([\w]+\.png)': ([0-9.]+),",data_ts))
+for nome in re.findall(r"'([\w]+\.png)': require\(",data_ts):
+    w,h=jpeg_size(ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg'))
+    assert nome in ratios and abs(ratios[nome]-w/h) < 0.001, f'{nome}: proporção {ratios.get(nome)} ≠ {w}/{h} em RATIO (native/src/data.ts)'
 for f in ['index.html','app.js','data.js','music.js','sounds.js','updates.js','styles.css','sw.js','manifest.webmanifest']:
     assert (ROOT/'site'/f).exists(),f
 for f in ['App.tsx','SoundFX.ts','package.json','app.json','eas.json','src/store.tsx','src/data.ts','src/ui.tsx','src/ZoomView.tsx','src/music/MusicProvider.tsx','src/music/device.ts','src/music/MiniPlayer.tsx','src/screens/HomeScreen.tsx','src/screens/TrainScreen.tsx','src/screens/WorkoutScreen.tsx','src/screens/MusicScreen.tsx','src/screens/ProgressScreen.tsx','src/screens/RadioScreen.tsx','src/radio/api.ts','src/radio/GlobeView.tsx','src/music/BagArt.tsx','src/glyphs.tsx','src/text.tsx','assets/globe/globe.html','metro.config.js']:
@@ -21,7 +41,9 @@ assert 'a ruivinha' in (ROOT/'site/app.js').read_text()
 assert 'MiniPlayer' in (ROOT/'native/App.tsx').read_text()
 assert 'crossfade' in (ROOT/'site/music.js').read_text()
 assert json.loads((ROOT/'native/app.json').read_text())['expo']['name']=='Modo Treino'
+# Exceção: Cassette.tsx usa cover só na foto que a pessoa põe no rótulo da fita (não é arte de exercício).
 for f in [ROOT/'native/App.tsx', *(ROOT/'native/src').rglob('*.tsx')]:
+    if f.name == 'Cassette.tsx': continue
     assert 'resizeMode="cover"' not in f.read_text(),f'{f}: arte de exercício nunca com cover (CLAUDE.md)'
 print('OK: 14 exercícios, arquivos de imagem, cópia nativa, Modo Música e identidade.')
 

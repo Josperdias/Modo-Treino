@@ -1,11 +1,11 @@
 import React from 'react';
-import {Image, ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, StyleSheet, View} from 'react-native';
 import {Text} from '../text';
 import Animated, {FadeInDown, FadeInUp, ZoomIn} from 'react-native-reanimated';
-import {file, personaShort, Treino, treinoTitle} from '../data';
+import {file, fileRatio, frameColor, personaShort, Treino, treinoTitle} from '../data';
 import {todayKey, useApp} from '../store';
 import {streak as streakDays} from '../../logic';
-import {AText, Btn, Card, CountUp, Float, Icon, Kicker, Pattern, Pop, Pulse, Twinkle} from '../ui';
+import {ArtFrame, AText, Btn, Card, CountUp, Float, Icon, Kicker, Pattern, Pop, Pulse, Twinkle} from '../ui';
 import {Flower} from '../glyphs';
 import {C, R, T, useNarrow} from '../theme';
 import {PersonaPicker} from './Sheets';
@@ -28,12 +28,15 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
   const narrow = useNarrow();
   const {state} = app;
   const pA = app.progress('A'), pB = app.progress('B');
-  const next: Treino = pA.sets > 0 && pA.sets < pA.total ? 'A' : pB.sets > 0 && pB.sets < pB.total ? 'B' : 'A';
+  // "Em andamento" = já marcou séries e ainda falta algum exercício (os marcados "não vou fazer" contam como resolvidos).
+  const going = (p: typeof pA) => p.sets > 0 && p.firstIncomplete >= 0;
+  const next: Treino = going(pA) ? 'A' : going(pB) ? 'B' : 'A';
   const pn = next === 'A' ? pA : pB;
-  const started = pn.sets > 0 && pn.sets < pn.total;
-  const hero = file(state.persona === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png');
+  const started = going(pn);
+  const heroName = state.persona === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png';
+  const hero = file(heroName);
   const stats: [number, string][] = [[state.sessions.length, 'Treinos'], [state.sessions.reduce((a, x) => a + x.sets, 0), 'Séries feitas'], [streakDays(state.sessions, todayKey()), 'Dias seguidos']];
-  const tileArt = (t: Treino) => file(t === 'A' ? (state.persona === 'loira' ? 'martelo_loira.png' : 'martelo_vinho.png') : (state.persona === 'loira' ? 'crucifixo_loira.png' : 'supino_vinho.png'));
+  const tileName = (t: Treino) => (t === 'A' ? (state.persona === 'loira' ? 'martelo_loira.png' : 'martelo_vinho.png') : (state.persona === 'loira' ? 'supino_loira.png' : 'supino_vinho.png'));
 
   return (
     <ScrollView contentContainerStyle={H.scroll} showsVerticalScrollIndicator={false}>
@@ -63,8 +66,8 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
                 <Float amplitude={4} rotate={-6} duration={2100} style={{position: 'absolute', top: 18, left: 100}}><Flower size={18} /></Float>
               </>
             )}
-            <Float amplitude={5} rotate={5} style={[H.poster, narrow && {width: 132, height: 184, right: -26}]}>
-              <Image source={hero} resizeMode="contain" style={{width: '100%', height: '100%'}} accessibilityLabel={`Ilustração de ${personaShort(state.persona)}`} />
+            <Float amplitude={5} rotate={5} style={[H.poster, narrow && {right: -26}]}>
+              <ArtFrame source={hero} ratio={fileRatio(heroName)} color={frameColor(heroName)} maxW={narrow ? 132 : 168} maxH={narrow ? 184 : 232} radius={16} style={H.anchor} imgLabel={`Ilustração de ${personaShort(state.persona)}`} />
             </Float>
           </View>
         </Card>
@@ -101,7 +104,7 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
                 </View>
               </View>
               <Float amplitude={4} rotate={t === 'A' ? 5 : -4} duration={2800 + i * 400} style={H.tileArt}>
-                <Image source={tileArt(t)} resizeMode="contain" style={{width: '100%', height: '100%'}} />
+                <ArtFrame source={file(tileName(t))} ratio={fileRatio(tileName(t))} color={frameColor(tileName(t))} maxW={156} maxH={236} radius={16} style={H.anchor} />
               </Float>
             </Pop>
           </Animated.View>
@@ -122,7 +125,8 @@ const H = StyleSheet.create({
   heroSub: {fontSize: 14, lineHeight: 21, color: 'rgba(20,27,52,.82)', fontWeight: '500', marginTop: 12, maxWidth: '78%'},
   heroBottom: {marginTop: 14, minHeight: 200, justifyContent: 'flex-end'},
   heroNote: {fontSize: 11, fontWeight: '800', color: 'rgba(20,27,52,.7)', marginTop: 8, textAlign: 'center'},
-  poster: {position: 'absolute', right: -34, bottom: -32, width: 168, height: 232, backgroundColor: C.card, borderRadius: 16, padding: 5, borderWidth: 2, borderColor: C.ink},
+  poster: {position: 'absolute', right: -34, bottom: -32},
+  anchor: {alignItems: 'flex-end', justifyContent: 'flex-end'},
   stats: {flexDirection: 'row', gap: 6, marginTop: 14},
   statBig: {fontSize: 34, fontWeight: '900', color: C.ink, letterSpacing: 0},
   statLabel: {fontSize: 12, fontWeight: '700', color: C.muted, marginTop: 0},
@@ -134,5 +138,5 @@ const H = StyleSheet.create({
   tileLink: {fontSize: 13, fontWeight: '800', letterSpacing: 1, color: C.ink},
   tileChip: {backgroundColor: C.card, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 6, borderWidth: 2, borderColor: C.ink},
   tileChipText: {fontSize: 11, fontWeight: '800', color: C.ink, letterSpacing: 0.6},
-  tileArt: {position: 'absolute', right: -28, bottom: -30, width: 156, height: 236, backgroundColor: C.card, borderRadius: 16, padding: 5, borderWidth: 2, borderColor: C.ink},
+  tileArt: {position: 'absolute', right: -28, bottom: -30},
 });

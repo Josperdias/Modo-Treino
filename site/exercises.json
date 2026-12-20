@@ -9,7 +9,7 @@
     "series": 5,
     "reps": 5,
     "imagem": "assets/exercicios/barra_w_vinho.png",
-    "imagemAlternativa": null,
+    "imagemAlternativa": "assets/exercicios/barra_w_loira.png",
     "nota": "Anotação: 10 kg · 5×5",
     "orientacao": "Mantenha os cotovelos próximos ao tronco e mova a barra sem balançar o corpo.",
     "codigo": "A1"
@@ -54,7 +54,7 @@
     "series": 3,
     "reps": 3,
     "imagem": "assets/exercicios/unilateral_vinho.png",
-    "imagemAlternativa": null,
+    "imagemAlternativa": "assets/exercicios/unilateral_loira.png",
     "nota": "Anotação: 6 kg · 3×3",
     "orientacao": "Apoie a mão e o joelho no banco, mantenha a coluna neutra e puxe o halter em direção ao quadril.",
     "codigo": "A4"
@@ -69,7 +69,7 @@
     "series": 4,
     "reps": 5,
     "imagem": "assets/exercicios/encolhimento_barra_vinho.png",
-    "imagemAlternativa": "assets/exercicios/encolhimento_loira.png",
+    "imagemAlternativa": "assets/exercicios/encolhimento_barra_loira.png",
     "nota": "Sua anotação: barra W, 20 kg e 5×5×5×5. Registrado provisoriamente como quatro séries de cinco; confirme na sua ficha.",
     "orientacao": "Eleve os ombros verticalmente, sem fazer círculos e sem dobrar os cotovelos.",
     "codigo": "A5"
@@ -114,7 +114,7 @@
     "series": 3,
     "reps": 10,
     "imagem": "assets/exercicios/scott_vinho.png",
-    "imagemAlternativa": null,
+    "imagemAlternativa": "assets/exercicios/scott_loira.png",
     "nota": "Séries e repetições ainda não fornecidas.",
     "orientacao": "Apoie a parte de trás dos braços no banco Scott e execute devagar, sem hiperestender o cotovelo.",
     "codigo": "B2"
@@ -144,7 +144,7 @@
     "series": 3,
     "reps": 10,
     "imagem": "assets/exercicios/supino_vinho.png",
-    "imagemAlternativa": null,
+    "imagemAlternativa": "assets/exercicios/supino_loira.png",
     "nota": "Séries e repetições ainda não fornecidas.",
     "orientacao": "Mantenha os pés apoiados e os punhos alinhados ao antebraço. Desça de forma controlada.",
     "codigo": "B4"
