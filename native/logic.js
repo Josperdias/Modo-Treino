@@ -477,13 +477,13 @@
   }
   /** Exercícios por nome, grupo muscular, código (A1), treino, nota e orientação. */
   function searchExercises(exercises, query) {
-    return searchRank(exercises, query, (e) => [e.nome, e.grupo + ' ' + e.codigo + ' treino ' + e.treino, e.nota || '', e.orientacao || '']);
+    return searchRank(exercises, query, (e) => [e.nome, e.grupo + ' ' + e.codigo + ' ' + (e.catalogo || '') + ' treino ' + e.treino, e.nota || '', e.orientacao || '']);
   }
   /** Bags (playlists) pelo nome. */
   function searchBags(bags, query) {
     return searchRank(bags, query, (b) => [b.name]);
   }
-  /** Treinos já feitos: por exercício feito, treino (A/B) ou data (AAAA-MM-DD ou DD/MM). Mais recentes primeiro. */
+  /** Treinos já feitos: por exercício feito, treino (A a F) ou data (AAAA-MM-DD ou DD/MM). Mais recentes primeiro. */
   function searchSessions(sessions, query) {
     const found = searchRank(sessions, query, (x) => {
       const items = Array.isArray(x.items) ? x.items.map((i) => i.nome).join(' ') : '';
@@ -526,7 +526,9 @@
   /* ---------- backup: validação estrita ---------- */
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const ID_RE = /^[ab]\d{1,2}$/;
+  // ids dos treinos de braço (a1…b8) e dos quatro treinos da semana (espaço + catálogo, ex.: c1-h01)
+  const ID_RE = /^(?:[ab]\d{1,2}|[c-f]\d-[a-z]\d{2})$/;
+  const TREINO_RE = /^[A-F]$/;
 
   function cleanItem(it) {
     if (!isObj(it) || !ID_RE.test(String(it.id))) return null;
@@ -549,7 +551,7 @@
     }
     const sets = {};
     for (const [k, row] of Object.entries(obj.sets)) {
-      if (!/^\d{4}-\d{2}-\d{2}:[AB]$/.test(k) || !isObj(row)) continue;
+      if (!/^\d{4}-\d{2}-\d{2}:[A-F]$/.test(k) || !isObj(row)) continue;
       const clean = {};
       for (const [id, arr] of Object.entries(row)) {
         if (!ID_RE.test(id) || !Array.isArray(arr)) continue;
@@ -569,7 +571,7 @@
     }
     const sessions = [];
     for (const s of obj.sessions.slice(0, 5000)) {
-      if (!isObj(s) || !DATE_RE.test(String(s.date)) || (s.treino !== 'A' && s.treino !== 'B')) continue;
+      if (!isObj(s) || !DATE_RE.test(String(s.date)) || !TREINO_RE.test(String(s.treino))) continue;
       const items = (Array.isArray(s.items) ? s.items.slice(0, 30) : []).map(cleanItem).filter(Boolean);
       const out = {
         date: String(s.date),

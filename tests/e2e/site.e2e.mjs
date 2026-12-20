@@ -92,7 +92,7 @@ test('todas as telas carregam sem erro de console, sem recurso faltando e sem pe
   const {context, page, errors} = await newPage();
   const requested = [];
   page.on('request', (r) => requested.push(r.url()));
-  for (const r of ['/', '/treino/A', '/treino/B', '/historico', '/colecao', '/musica', '/ajustes']) { await go(page, r); await page.waitForTimeout(250); }
+  for (const r of ['/', '/treino/A', '/treino/B', '/treino/C', '/treino/D', '/treino/E', '/treino/F', '/historico', '/colecao', '/musica', '/ajustes']) { await go(page, r); await page.waitForTimeout(250); }
   await page.goto(`${base}/baixar/`); await page.waitForTimeout(400);
   assert.deepEqual(errors, []);
   assert.equal(requested.filter((u) => /fonts\.(googleapis|gstatic)\.com/.test(u)).length, 0);
@@ -109,11 +109,31 @@ test('Treino A tem 6 exercícios e Treino B tem 8; B3 mostra SEM IMAGEM DO EXERC
   await context.close();
 });
 
+test('treinos C a F (semana) junto com A e B (braço): contagem, C1 sem imagem e arte da Camila sinalizada para o Josperd', async () => {
+  const {context, page, errors} = await newPage();
+  await go(page, '/');
+  assert.equal(await page.locator('.workout-card').count(), 6);
+  for (const t of ['A', 'B', 'C', 'D', 'E', 'F']) assert.equal(await page.locator(`.workout-card button[data-go="/treino/${t}"]`).count(), 1);
+  for (const [t, n] of [['C', 7], ['D', 6], ['E', 7], ['F', 6]]) { await go(page, `/treino/${t}`); assert.equal(await page.locator('.exercise-row').count(), n, `treino ${t}`); }
+  await go(page, '/treino/C');
+  const c1 = page.locator('.exercise-row', {hasText: 'Supino reto no chão'});
+  assert.match(await c1.locator('.art-status').innerText(), /SEM IMAGEM DO EXERCÍCIO/);
+  const frances = page.locator('.exercise-row', {hasText: 'Tríceps francês em pé'});
+  assert.match(await frances.locator('.art-status').innerText(), /ARTE DE JOSPERD INDISPONÍVEL/);
+  assert.match(await frances.locator('img').getAttribute('src'), /triceps_frances_loira\.png$/);
+  await mark(page, 'c2-h20', 0);
+  assert.deepEqual((await state(page)).sets[`${today()}:C`]['c2-h20'], [true]);
+  await go(page, '/colecao');
+  for (const t of ['C', 'D', 'E', 'F']) assert.equal(await page.locator(`button.tab[data-filter="${t}"]`).count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('nenhuma tela chama a Camila de "loira" em texto visível; fallback de arte é sinalizado', async () => {
   const {context, page} = await newPage();
   await go(page, '/'); await page.click('button[data-persona="loira"]');
   assert.match(await page.locator('.profile-pill span').innerText(), /Camila Camomila, a ruivinha/);
-  for (const r of ['/', '/treino/A', '/treino/B', '/historico', '/colecao', '/musica', '/ajustes']) {
+  for (const r of ['/', '/treino/A', '/treino/B', '/treino/C', '/treino/D', '/treino/E', '/treino/F', '/historico', '/colecao', '/musica', '/ajustes']) {
     await go(page, r);
     assert.doesNotMatch(await page.locator('body').innerText(), /loira/i, `texto "loira" visível em ${r}`);
   }
@@ -488,7 +508,7 @@ test('offline: depois da primeira visita o app abre sem rede, com imagens, dados
 
 test('layout em tela de 320 px: nada estoura a largura em nenhuma tela', async () => {
   const {context, page} = await newPage({viewport: {width: 320, height: 640}});
-  for (const r of ['/', '/treino/A', '/treino/B', '/historico', '/colecao', '/musica', '/ajustes']) {
+  for (const r of ['/', '/treino/A', '/treino/B', '/treino/C', '/treino/D', '/treino/E', '/treino/F', '/historico', '/colecao', '/musica', '/ajustes']) {
     await go(page, r); await page.waitForTimeout(200);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(over <= 1, `rolagem horizontal de ${over}px em ${r}`);

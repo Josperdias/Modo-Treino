@@ -2,6 +2,21 @@
 
 Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versionamento semântico.
 
+## [1.5.0] — 2026-12-20
+
+### Quatro treinos novos para a semana, sem perder os de braço 💪
+- **Treinos C, D, E e F** da proposta de 4 treinos: segunda **C** (peito, tríceps, ombros e abdômen), terça **D** (costas, bíceps, trapézio e pernas), quinta **E** (ombros, peito, tríceps e abdômen) e sexta **F** (posteriores, costas, bíceps e escápulas). São 26 exercícios, com as séries e as faixas de repetição da proposta (16, 14, 16 e 14 séries).
+- Os **treinos de braço A e B continuam iguais**, com os mesmos exercícios, cargas, séries e histórico. No início eles ficam na seção "Fichas A e B", e na tela do treino aparecem como **BRAÇO**.
+- Por enquanto cada espaço usa o **exercício principal** da proposta. O sorteio das variações fica para quando as ilustrações delas estiverem prontas.
+- O início sugere o treino do dia (ou o próximo da semana) e marca **É HOJE** no cartão certo.
+
+### Ilustrações da Camila nos treinos novos ✿
+- **16 ilustrações novas da Camila**: tríceps francês em pé, tríceps testa no chão, abdominal curto, dead bug, remada curvada com barra reta, agachamento goblet, desenvolvimento em pé, supino unilateral no chão, tríceps francês unilateral, coice de tríceps, marcha parada, terra romeno, ponte de glúteo, remada supinada com barra W, rosca inversa e alcance com halter no chão.
+- O **supino reto no chão (C1)** ainda não tem ilustração e aparece como "sem imagem do exercício".
+- Crucifixo no chão (C3) e remada unilateral com apoio na coxa (D4) usam, por enquanto, a ilustração feita com banco; a nota do exercício avisa.
+- Com o Josperd escolhido, os exercícios que só têm a arte da Camila mostram a dela, no quadro rosa e com o aviso "Arte da Camila".
+- Nomes longos de exercício diminuem a letra para não quebrar a palavra no meio.
+
 ## [1.4.18] — 2026-12-20
 
 ### Quadro do tamanho da ilustração: rosa para a Camila, azul para o Josperd 🌸

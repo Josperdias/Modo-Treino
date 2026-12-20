@@ -19,6 +19,9 @@ export const C = {
   white: '#FFFFFF',
 };
 
+/** Cor de cada treino: A e B (braço) mantêm o rosa e o azul de sempre; C a F são os quatro da semana. */
+export const TREINO_TONE = {A: '#E9A0BF', B: '#AAC8F8', C: '#FFD369', D: '#B7EFCE', E: '#FFBE98', F: '#CDBDF2'} as const;
+
 export const R = {sm: 12, md: 18, lg: 24, xl: 30, pill: 999};
 /** Contorno de tinta: assinatura visual do Modo Treino (cartões, botões, selos). */
 export const INK = {borderWidth: 2, borderColor: '#141B34'} as const;

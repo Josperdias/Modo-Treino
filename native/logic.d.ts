@@ -1,5 +1,5 @@
 // Tipos da fonte única shared/logic.js (copiada para cá por scripts/sync-shared.mjs).
-export type Treino = 'A' | 'B';
+export type Treino = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 export type SessionItem = {id: string; nome: string; series: number; reps: number; peso: number};
 export type SkippedItem = {id: string; nome: string};
 export type Session = {date: string; time: string; treino: Treino; sets: number; percent: number; volume?: number; items?: SessionItem[]; skipped?: SkippedItem[]};

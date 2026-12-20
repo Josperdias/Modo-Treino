@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Text, TextInput} from '../text';
 import Animated, {FadeIn, FadeInDown} from 'react-native-reanimated';
 import {formatClock, searchBags, searchExercises, searchSessions, searchTracks} from '../../logic';
-import {EXERCISES, Exercise, flag, imageInfo} from '../data';
+import {EXERCISES, Exercise, flag, imageInfo, TREINOS} from '../data';
 import {useApp} from '../store';
 import {ArtFrame, Card, Icon, IconName, Kicker, Pop, Press} from '../ui';
 import {C, R, T} from '../theme';
@@ -15,7 +15,7 @@ import {loadStations, search as searchStations, searchOnline, Station, toTrack} 
 
 const RECENT = 'modo-treino-recent-searches';
 const GROUPS = Array.from(new Set(EXERCISES.map((e) => e.grupo)));
-const SHORTCUTS = [...GROUPS, 'Treino A', 'Treino B'];
+const SHORTCUTS = [...GROUPS, ...TREINOS.map((t) => `Treino ${t}`)];
 const fmtKg = (n: number) => Number(n || 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const dm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
 
