@@ -69,8 +69,14 @@ const settle = (page, ms = 450) => page.waitForTimeout(ms);
 const openSettings = async (page) => { await page.getByLabel('Abrir ajustes').click(); await page.getByText('Ajustes', {exact: true}).waitFor(); };
 const closeSheet = (page) => page.getByRole('button', {name: 'Fechar', exact: true}).last().click();
 const openTreino = async (page, t = 'A') => { await page.getByLabel(`Abrir treino ${t}`).click(); await page.getByLabel('Voltar ao início').waitFor(); };
+// O início sugere o treino do dia da semana; para o teste não depender da data, começa sempre pela tela do treino.
 const startWorkout = async (page, t = 'A') => {
-  await page.getByLabel(new RegExp(`^(Começar|Continuar|Rever o) treino ${t}|Continuar o treino|Rever o treino`)).last().click();
+  if (!(await page.getByLabel('Voltar ao início').count()) || !(await page.getByRole('heading', {name: `TREINO ${t}`}).count())) {
+    if (await page.getByLabel('Voltar ao início').count()) await page.getByRole('tab', {name: `Treino ${t}`, exact: true}).click();
+    else await openTreino(page, t);
+    await settle(page, 300);
+  }
+  await page.getByLabel(new RegExp(`^(Começar treino ${t}|Continuar o treino|Rever o treino)$`)).last().click();
   await page.getByText(/EXERCÍCIO 1\/\d/).first().waitFor();
 };
 const setBtn = (page, k, nome = 'Rosca direta na barra W') => page.locator(`[aria-label="${k} ${k === 1 ? 'série feita' : 'séries feitas'} de ${nome}"]`);
@@ -99,6 +105,30 @@ test('Treino A tem 6 exercícios e B tem 8, 14 no total; B3 avisa que não tem d
   await page.getByLabel('Abrir Elevação frontal na polia baixa').click();
   await page.getByText(/EXERCÍCIO 3\/8|EXERCÍCIO 1\/8/).first().waitFor();
   
+  await context.close();
+});
+
+test('quatro treinos da semana (C a F) junto com os de braço: 6 abas, C1 sem demonstração e sem arte trocada', {skip}, async () => {
+  const {context, page, errors} = await open();
+  for (const t of ['A', 'B', 'C', 'D', 'E', 'F']) assert.equal(await page.getByLabel(`Abrir treino ${t}`).count(), 1, `início mostra o treino ${t}`);
+  assert.match(await body(page), /Segunda C, terça D, quinta E e sexta F/);
+  assert.match(await body(page), /TREINO [CDEF] · (HOJE|SEGUNDA|TERÇA|QUINTA|SEXTA)/, 'o início sugere um treino da semana');
+  await openTreino(page, 'C');
+  assert.equal(await page.getByRole('tab', {name: /^Treino [A-F]$/}).count(), 6);
+  const conta = {C: 7, D: 6, E: 7, F: 6};
+  for (const [t, n] of Object.entries(conta)) {
+    await page.getByRole('tab', {name: `Treino ${t}`, exact: true}).click(); await settle(page, 250);
+    assert.equal(await page.locator('[aria-label^="Editar "]').count(), n, `treino ${t} tem ${n} exercícios`);
+  }
+  await page.getByRole('tab', {name: 'Treino C', exact: true}).click(); await settle(page, 250);
+  assert.match(await body(page), /Supino reto no chão[\s\S]*Sem demonstração/);
+  assert.match(await body(page), /Arte da Camila/, 'com o Josperd escolhido, exercício novo mostra a arte da Camila e avisa');
+  await startWorkout(page, 'C');
+  await page.getByText('EXERCÍCIO 1/7').first().waitFor();
+  assert.match(await body(page), /SUPINO RETO NO CHÃO/);
+  await setBtn(page, 2, 'Supino reto no chão').click(); await settle(page);
+  assert.deepEqual((await store(page)).sets[`${today()}:C`]['c1-h01'].slice(0, 3), [true, true, false]);
+  assert.deepEqual(errors, []);
   await context.close();
 });
 
@@ -432,7 +462,8 @@ test('zoom: tocar na ilustração abre por cima; +, −, AJUSTAR e fechar funcio
 
 test('zoom com os dedos: pinça amplia (centrada), toque duplo alterna, arrastar move a imagem', {skip}, async () => {
   const {context, page} = await open({touch: true});
-  await page.getByLabel(/^Começar treino/).first().tap();
+  await page.getByLabel('Abrir treino A').tap(); await page.getByLabel('Voltar ao início').waitFor();
+  await page.getByLabel('Começar treino A').tap();
   await page.getByText(/EXERCÍCIO 1\/6/).first().waitFor();
   await page.getByLabel(/^Ampliar a ilustração/).last().tap();
   await page.getByLabel('Aumentar zoom').waitFor(); await settle(page, 400);
@@ -903,9 +934,13 @@ test('"não vou fazer este exercício": confirma ao pular, dá para se arrepende
 test('lista do treino: exercício "não vou fazer" aparece marcado, contagem de exercícios vem dos dados e a Camila tem arte em todos', {skip}, async () => {
   const {context, page} = await open();
   await page.getByLabel('Escolher Camila Camomila, a ruivinha').first().click(); await settle(page, 300);
-  await openTreino(page, 'A');
-  assert.match(await body(page), /6 exercícios/); assert.match(await body(page), /8 exercícios/);
-  assert.doesNotMatch(await body(page), /Arte do Josperd/, 'todo exercício com movimento tem a arte da Camila');
+  assert.match(await body(page), /FICHA A · 06 EXERCÍCIOS/); assert.match(await body(page), /FICHA B · 08 EXERCÍCIOS/);
+  assert.match(await body(page), /SEGUNDA · 7 EXERCÍCIOS/); assert.match(await body(page), /SEXTA · 6 EXERCÍCIOS/);
+  await openTreino(page, 'C');
+  for (const t of ['C', 'D', 'E', 'F', 'B', 'A']) {
+    await page.getByRole('tab', {name: `Treino ${t}`, exact: true}).click(); await settle(page, 250);
+    assert.doesNotMatch(await body(page), /Arte do Josperd/, `treino ${t}: todo exercício com movimento tem a arte da Camila`);
+  }
   await startWorkout(page);
   await page.getByLabel('Não vou fazer Rosca direta na barra W').click();
   await page.getByLabel('NÃO VOU FAZER', {exact: true}).click(); await settle(page, 500);
@@ -1018,7 +1053,7 @@ test('buscar: atalho de grupo, sem resultado explica, e as buscas recentes ficam
   const {context, page} = await open();
   await tab(page, 'Buscar');
   await page.getByLabel('Buscar Ombro', {exact: true}).click();
-  await page.getByLabel('Fazer Elevação lateral com halteres agora').waitFor();
+  await page.getByLabel('Fazer Elevação lateral com halteres agora').first().waitFor();
   assert.equal(await search(page).inputValue(), 'Ombro');
   await search(page).fill('zzzxyz');
   await page.getByText('Nada com “zzzxyz”').waitFor();
@@ -1094,7 +1129,7 @@ test('ajustes: voz do treino vem desligada e persiste; edição do exercício of
   await closeSheet(page);
   await tab(page, 'Buscar');
   await search(page).fill('martelo');
-  await page.getByLabel('Ver e ajustar Rosca martelo', {exact: true}).click();
+  await page.getByLabel('Ver e ajustar Rosca martelo', {exact: true}).first().click();
   await page.getByText('Meu vídeo de execução', {exact: true}).waitFor();
   await page.getByLabel('ESCOLHER UM VÍDEO').waitFor();
   assert.deepEqual(errors, []);

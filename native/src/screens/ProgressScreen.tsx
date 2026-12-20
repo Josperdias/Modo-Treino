@@ -6,7 +6,7 @@ import {annotateRecords, personalBests, sortSessions, streak as streakDays, tota
 import {todayKey, useApp} from '../store';
 import {shareCsv} from '../backup';
 import {Btn, Card, Confirm, CountUp, Icon, Kicker, Pattern, Press, useToast} from '../ui';
-import {C, INK, R, T} from '../theme';
+import {C, INK, R, T, TREINO_TONE} from '../theme';
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -80,7 +80,7 @@ export default function ProgressScreen({onTrain}: {onTrain: () => void}) {
                 <Press accessibilityRole="button" accessibilityState={{expanded: isOpen}} aria-expanded={isOpen}
                   accessibilityLabel={`Treino ${x.treino}, ${dateBR(x.date)}, ${x.sets} séries. Toque para ${isOpen ? 'recolher' : 'ver o detalhe'}`}
                   onPress={() => setOpen(isOpen ? null : i)} style={P.itemHead} quiet scaleTo={0.99}>
-                  <View style={[P.tag, {backgroundColor: x.treino === 'A' ? C.pink : C.sky}]}><Text style={P.tagText}>{x.treino}</Text></View>
+                  <View style={[P.tag, {backgroundColor: TREINO_TONE[x.treino] || C.sky}]}><Text style={P.tagText}>{x.treino}</Text></View>
                   <View style={{flex: 1}}>
                     <Text style={P.itemTitle}>Treino {x.treino}{records[i].length > 0 ? '  ★ RECORDE' : ''}</Text>
                     <Text style={T.small}>{sessionLine(x)}</Text>

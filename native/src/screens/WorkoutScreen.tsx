@@ -7,7 +7,7 @@ import {doneCount, nextStep, restPlan, snapshotSession, tapSeries} from '../../l
 import {playCount, playSound} from '../../SoundFX';
 import {EXERCISES, Exercise, imageInfo, Treino} from '../data';
 import {todayKey, useApp} from '../store';
-import {ArtFrame, AText, Btn, Confetti, Confirm, FitText, Float, Icon, Pattern, Pop, Press, Pulse, Ring, Sheet, useToast} from '../ui';
+import {ArtFrame, AText, Btn, wordFit, Confetti, Confirm, FitText, Float, Icon, Pattern, Pop, Press, Pulse, Ring, Sheet, useToast} from '../ui';
 import ExerciseVideo from '../ExerciseVideo';
 import {calar, falar} from '../voice';
 import Svg, {Defs, LinearGradient, Path, Pattern as SvgPattern, RadialGradient, Rect, Stop} from 'react-native-svg';
@@ -114,7 +114,7 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
   const app = useApp();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const winH = useWindowDimensions().height;
+  const {height: winH, width: winW} = useWindowDimensions();
   const figMaxH = Math.round(Math.min(360, Math.max(250, winH * 0.42)));   // o quadro rosa toma a forma da arte e cabe nesta altura
   const narrow = useNarrow();
   const {state} = app;
@@ -187,7 +187,7 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
     if (!state.notifyWorkout || phase === 'done') { void limparTreino(); return; }
     mostrarTreino({
       kicker: `${ex.codigo} · ${ex.grupo}`, title: ex.nome, persona: state.persona,
-      // Sem arte do movimento (ex.: B3) a capa decorativa NÃO vai para o cartão como se fosse a demonstração: só o personagem.
+      // Sem arte do movimento (ex.: B3, polia baixa; C1, supino reto no chão) a capa decorativa NÃO vai para o cartão como se fosse a demonstração: só o personagem.
       image: imageInfo(ex, state.persona).status === 'missing' ? '' : nomeDaImagem(imageInfo(ex, state.persona).image),
       pill: `Séries feitas: ${cur}/${total}`,
       restEndsAt: resting && !restPaused ? restEnd : 0, restPaused: resting && restPaused, restLeft,
@@ -381,7 +381,7 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
           <View style={W.titleRow}>
             <View style={{flex: 1}}>
               <Text style={T.kicker}>{ex.codigo} · {ex.grupo}</Text>
-              <Text style={[W.title, skippedNow && W.titleOut]}>{ex.nome.toUpperCase()}</Text>
+              <Text style={[W.title, (() => { const f = wordFit(ex.nome.toUpperCase(), winW - 36 - (skippedNow ? 56 : 112), 30); return {fontSize: f, lineHeight: f}; })(), skippedNow && W.titleOut]}>{ex.nome.toUpperCase()}</Text>
               {skippedNow ? <Animated.View entering={FadeIn.duration(260)} style={W.outChip}><Icon name="close-circle" size={15} color={C.white} /><Text style={W.outChipText}>FORA DO TREINO DE HOJE</Text></Animated.View> : null}
             </View>
             {!skippedNow && <Pop accessibilityRole="button" accessibilityLabel={`Não vou fazer ${ex.nome}`} onPress={() => setAskSkip(true)} quiet radius={23} offset={3} color="#E63950" innerStyle={W.help}><Icon name="close" size={24} color={C.white} /></Pop>}

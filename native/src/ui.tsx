@@ -126,6 +126,12 @@ export function ArtFrame({source, ratio, maxH, maxW, pad = 5, radius = R.lg, off
   );
 }
 
+/** Tamanho de fonte em que a palavra mais longa cabe inteira na largura (evita "DESENVOLVIMENT/O"). k ≈ largura média de uma letra ÷ fonte. */
+export const wordFit = (text: string, avail: number, base: number, k = 0.62, min = 11) => {
+  const longest = Math.max(1, ...text.split(/\s+/).map((w) => w.length));
+  return Math.max(min, Math.min(base, Math.floor(avail / (longest * k))));
+};
+
 type BtnProps = {lines?: number; text: string; onPress: () => void; icon?: IconName; kind?: 'primary' | 'dark' | 'ghost' | 'danger' | 'pink'; disabled?: boolean; small?: boolean; label?: string; style?: StyleProp<ViewStyle>};
 export function Btn({lines = 1, text, onPress, icon, kind = 'primary', disabled, small, label, style}: BtnProps) {
   const bg = kind === 'primary' ? C.yellow : kind === 'dark' ? C.ink : kind === 'danger' ? '#FBE3E8' : kind === 'pink' ? C.pink : C.card;

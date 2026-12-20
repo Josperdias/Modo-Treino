@@ -2,15 +2,13 @@ import React from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {Text} from '../text';
 import Animated, {FadeInDown, FadeInUp, ZoomIn} from 'react-native-reanimated';
-import {file, fileRatio, frameColor, personaShort, Treino, treinoTitle} from '../data';
+import {capaDoTreino, EXERCISES, file, fileRatio, frameColor, personaShort, proximoTreino, Treino, treinoDeHoje, treinoDia, treinoTitle, TREINOS, SEMANA, BRACO} from '../data';
 import {todayKey, useApp} from '../store';
 import {streak as streakDays} from '../../logic';
 import {ArtFrame, AText, Btn, Card, CountUp, Float, Icon, Kicker, Pattern, Pop, Pulse, Twinkle} from '../ui';
 import {Flower} from '../glyphs';
-import {C, R, T, useNarrow} from '../theme';
+import {C, R, T, TREINO_TONE as TONE, useNarrow} from '../theme';
 import {PersonaPicker} from './Sheets';
-
-const TONE: Record<Treino, string> = {A: C.pink, B: C.sky};
 
 type Props = {onOpenTreino: (t: Treino) => void; onStart: (t: Treino) => void};
 
@@ -27,16 +25,43 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
   const app = useApp();
   const narrow = useNarrow();
   const {state} = app;
-  const pA = app.progress('A'), pB = app.progress('B');
+  const prog = Object.fromEntries(TREINOS.map((t) => [t, app.progress(t)])) as Record<Treino, ReturnType<typeof app.progress>>;
   // "Em andamento" = já marcou séries e ainda falta algum exercício (os marcados "não vou fazer" contam como resolvidos).
-  const going = (p: typeof pA) => p.sets > 0 && p.firstIncomplete >= 0;
-  const next: Treino = going(pA) ? 'A' : going(pB) ? 'B' : 'A';
-  const pn = next === 'A' ? pA : pB;
+  const going = (p: ReturnType<typeof app.progress>) => p.sets > 0 && p.firstIncomplete >= 0;
+  const hoje = treinoDeHoje();
+  const next: Treino = TREINOS.find((t) => going(prog[t])) || proximoTreino();
+  const pn = prog[next];
   const started = going(pn);
   const heroName = state.persona === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png';
   const hero = file(heroName);
   const stats: [number, string][] = [[state.sessions.length, 'Treinos'], [state.sessions.reduce((a, x) => a + x.sets, 0), 'Séries feitas'], [streakDays(state.sessions, todayKey()), 'Dias seguidos']];
-  const tileName = (t: Treino) => (t === 'A' ? (state.persona === 'loira' ? 'martelo_loira.png' : 'martelo_vinho.png') : (state.persona === 'loira' ? 'supino_loira.png' : 'supino_vinho.png'));
+
+  const tile = (t: Treino, i: number, delay: number) => {
+    const p = prog[t];
+    const capa = capaDoTreino(t, state.persona);
+    const n = EXERCISES.filter((e) => e.treino === t).length;
+    const over = SEMANA.includes(t) ? `${treinoDia(t).toUpperCase()} · ${n} EXERCÍCIOS` : `FICHA ${t} · ${String(n).padStart(2, '0')} EXERCÍCIOS`;
+    return (
+      <Animated.View key={t} entering={FadeInDown.delay(delay).duration(420)} style={{marginBottom: 12}}>
+        <Pop accessibilityRole="button" accessibilityLabel={`Abrir treino ${t}`} onPress={() => onOpenTreino(t)} color={TONE[t]} radius={R.xl} offset={6} innerStyle={H.tile}>
+          <Pattern kind={i % 2 ? 'dots' : 'stripes'} opacity={0.09} size={i % 2 ? 18 : 14} />
+          <View style={{width: '62%', zIndex: 2}}>
+            <Text style={H.tileOver}>{over}</Text>
+            <Text style={H.tileBig} numberOfLines={1}>TREINO {t}</Text>
+            <Text style={H.tileSub}>{treinoTitle(t)}</Text>
+            <View style={H.tileFoot}>
+              <Text style={H.tileLink}>ABRIR TREINO</Text><Icon name="arrow-forward" size={15} />
+              {p.sets > 0 ? <View style={H.tileChip}><Text style={H.tileChipText}>HOJE {p.percent}%</Text></View>
+                : t === hoje ? <View style={[H.tileChip, {backgroundColor: C.ink}]}><Text style={[H.tileChipText, {color: C.yellow}]}>É HOJE</Text></View> : null}
+            </View>
+          </View>
+          <Float amplitude={4} rotate={i % 2 ? -4 : 5} duration={2800 + i * 400} style={H.tileArt}>
+            <ArtFrame source={capa.image} ratio={capa.ratio} color={capa.frame} maxW={156} maxH={236} radius={16} style={H.anchor} />
+          </Float>
+        </Pop>
+      </Animated.View>
+    );
+  };
 
   return (
     <ScrollView contentContainerStyle={H.scroll} showsVerticalScrollIndicator={false}>
@@ -57,7 +82,7 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
           <View style={H.heroBottom}>
             <Animated.View entering={FadeInUp.delay(320).duration(420)} style={{width: narrow ? '58%' : '54%', paddingBottom: 4}}>
               <Pulse scale={1.035} duration={1300}><Btn icon="play" text={started ? 'CONTINUAR' : 'COMEÇAR'} label={started ? `Continuar treino ${next}` : `Começar treino ${next}`} onPress={() => onStart(next)} /></Pulse>
-              <Text style={H.heroNote}>TREINO {next}{started ? ` · ${pn.percent}% hoje` : ''}</Text>
+              <Text style={H.heroNote}>TREINO {next}{started ? ` · ${pn.percent}% hoje` : next === hoje ? ' · HOJE' : SEMANA.includes(next) ? ` · ${treinoDia(next).toUpperCase()}` : ''}</Text>
             </Animated.View>
             {state.persona === 'loira' && (
               <>
@@ -87,29 +112,11 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
         ))}
       </View>
 
-      <SectionTitle over="Dupla da semana" title="Escolha seu treino" delay={260} />
-      {(['A', 'B'] as const).map((t, i) => {
-        const p = t === 'A' ? pA : pB;
-        return (
-          <Animated.View key={t} entering={FadeInDown.delay(300 + i * 110).duration(420)} style={{marginBottom: 12}}>
-            <Pop accessibilityRole="button" accessibilityLabel={`Abrir treino ${t}`} onPress={() => onOpenTreino(t)} color={TONE[t]} radius={R.xl} offset={6} innerStyle={H.tile}>
-              <Pattern kind={t === 'A' ? 'stripes' : 'dots'} opacity={0.09} size={t === 'A' ? 14 : 18} />
-              <View style={{width: '62%', zIndex: 2}}>
-                <Text style={H.tileOver}>FICHA {t} · {t === 'A' ? '06' : '08'} EXERCÍCIOS</Text>
-                <Text style={H.tileBig} numberOfLines={1}>TREINO {t}</Text>
-                <Text style={H.tileSub}>{treinoTitle(t)}</Text>
-                <View style={H.tileFoot}>
-                  <Text style={H.tileLink}>ABRIR TREINO</Text><Icon name="arrow-forward" size={15} />
-                  {p.sets > 0 && <View style={H.tileChip}><Text style={H.tileChipText}>HOJE {p.percent}%</Text></View>}
-                </View>
-              </View>
-              <Float amplitude={4} rotate={t === 'A' ? 5 : -4} duration={2800 + i * 400} style={H.tileArt}>
-                <ArtFrame source={file(tileName(t))} ratio={fileRatio(tileName(t))} color={frameColor(tileName(t))} maxW={156} maxH={236} radius={16} style={H.anchor} />
-              </Float>
-            </Pop>
-          </Animated.View>
-        );
-      })}
+      <SectionTitle over="Sua semana" title="Escolha seu treino" delay={260} />
+      <Text style={[T.small, {marginTop: -6, marginBottom: 14}]}>Segunda C, terça D, quinta E e sexta F. C e E empurram; D e F puxam.</Text>
+      {SEMANA.map((t, i) => tile(t, i, 300 + i * 90))}
+      <SectionTitle over="Treinos de braço" title="Fichas A e B" delay={640} />
+      {BRACO.map((t, i) => tile(t, i, 680 + i * 90))}
     </ScrollView>
   );
 }

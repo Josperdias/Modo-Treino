@@ -180,7 +180,7 @@ test('validateBackup: rejeita estrutura inválida', () => {
   }
 });
 test('validateBackup: descarta lixo, valores fora de faixa e chaves perigosas', () => {
-  const evil = JSON.parse('{"sets":{"__proto__":{"a1":[true]},"2026-10-10:A":{"__proto__":[true],"a1":[1,0,"x"],"zz":[true]},"2026-10-10:Z":{}},"override":{"a1":{"peso":"9999","series":99,"reps":-4},"__proto__":{"series":3},"x9":{"series":3}},"sessions":[{"date":"ontem","treino":"A"},{"date":"2026-10-10","treino":"C"},{"date":"2026-10-10","treino":"A","sets":-5,"percent":500,"items":[{"id":"../../x"},{"id":"a1","series":100,"reps":0,"peso":-3}]},"lixo",null],"rest":7,"persona":"hacker"}');
+  const evil = JSON.parse('{"sets":{"__proto__":{"a1":[true]},"2026-10-10:A":{"__proto__":[true],"a1":[1,0,"x"],"zz":[true]},"2026-10-10:Z":{}},"override":{"a1":{"peso":"9999","series":99,"reps":-4},"__proto__":{"series":3},"x9":{"series":3}},"sessions":[{"date":"ontem","treino":"A"},{"date":"2026-10-10","treino":"Z"},{"date":"2026-10-10","treino":"A","sets":-5,"percent":500,"items":[{"id":"../../x"},{"id":"a1","series":100,"reps":0,"peso":-3}]},"lixo",null],"rest":7,"persona":"hacker"}');
   const b = L.validateBackup(evil);
   assert.equal(({}).a1, undefined, 'não polui Object.prototype');
   assert.deepEqual(Object.keys(b.sets), ['2026-10-10:A']);
@@ -494,4 +494,17 @@ test('sessionsToCsv: exercício "não vou fazer" entra com 0 séries, sem mudar 
   const lines = csv.trimEnd().split('\r\n');
   assert.equal(lines[0], 'data,hora,treino,exercicio,series_feitas,repeticoes,carga_kg,volume_kg');
   assert.equal(lines[2], '2026-10-10,07:30,A,Concentrada (não feito),0,,,0');
+});
+
+/* ---------- 1.5.0: quatro treinos novos além dos de braço ---------- */
+test('validateBackup: aceita os treinos C a F e os ids novos (c1-h01), e continua aceitando os de braço (A e B)', () => {
+  const b = L.validateBackup({sets: {'2026-12-21:C': {'c1-h01': [true, true]}, '2026-12-21:F': {'f4-w01': [true]}, '2026-12-21:A': {'a1': [true]}, '2026-12-21:G': {'a1': [true]}}, override: {'d2-w01': {peso: '12', series: 3, reps: 8}, a1: {peso: '10', series: 5, reps: 5}, 'x1-zz9': {peso: '1', series: 1, reps: 1}, 'a1-h01': {peso: '1', series: 1, reps: 1}}, sessions: [
+    {date: '2026-12-21', time: '08:00', treino: 'E', sets: 2, percent: 10, items: [{id: 'e1-h10', nome: 'Desenvolvimento em pé', series: 2, reps: 8, peso: 8}]},
+    {date: '2026-12-22', time: '08:00', treino: 'D', sets: 1, percent: 5},
+    {date: '2026-12-23', time: '08:00', treino: 'G', sets: 1, percent: 5},
+  ]});
+  assert.deepEqual(Object.keys(b.sets).sort(), ['2026-12-21:A', '2026-12-21:C', '2026-12-21:F']);
+  assert.deepEqual(Object.keys(b.override).sort(), ['a1', 'd2-w01']);
+  assert.deepEqual(b.sessions.map((x) => x.treino), ['E', 'D']);
+  assert.equal(b.sessions[0].items[0].id, 'e1-h10');
 });

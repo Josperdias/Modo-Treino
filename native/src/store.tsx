@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {DEFAULT_SOUNDS, normalizeSoundSettings, setSoundSettings, SoundSettings} from '../SoundFX';
 import type {Session} from '../logic';
 import {clampSeries, clockTime, normalizeRest, removeSession, setSkipped, snapshotSession, sortSessions, upsertSession, workoutProgress} from '../logic';
-import {EXERCISES, Exercise, Persona, Treino} from './data';
+import {EXERCISES, Exercise, isTreino, Persona, Treino} from './data';
 import type {ExVideo} from './video';
 
 export type Override = {peso: string; series: number; reps: number};
@@ -62,7 +62,7 @@ type Ctx = {
 /** Histórico salvo: só registros com data e treino válidos, em ordem cronológica (recordes e sequência dependem dela). */
 function loadSessions(v: unknown): Session[] {
   if (!Array.isArray(v)) return [];
-  return sortSessions(v.filter((x): x is Session => !!x && typeof x === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String((x as Session).date)) && ((x as Session).treino === 'A' || (x as Session).treino === 'B')));
+  return sortSessions(v.filter((x): x is Session => !!x && typeof x === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String((x as Session).date)) && isTreino((x as Session).treino)));
 }
 
 const AppContext = createContext<Ctx | null>(null);

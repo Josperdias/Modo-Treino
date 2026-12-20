@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Alert, Keyboard, Linking, ScrollView, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../text';
 import {DEFAULT_SOUNDS, playSound, SOUND_STYLES} from '../../SoundFX';
-import {EXERCISES, Exercise, file, fileRatio, frameColor, imageInfo, Persona, personaName, Treino} from '../data';
+import {EXERCISES, Exercise, file, fileRatio, frameColor, imageInfo, TREINOS, Persona, personaName, Treino} from '../data';
 import {useApp} from '../store';
 import {BackupApi, shareBackup, shareCsv} from '../backup';
 import {GITHUB_REPO} from '../updates';
@@ -325,13 +325,14 @@ const ES = StyleSheet.create({
 export function GallerySheet({visible, onClose, onZoom}: {visible: boolean; onClose: () => void; onZoom: (e: Exercise) => void}) {
   const {state} = useApp();
   const [filter, setFilter] = useState<'ALL' | Treino>('ALL');
-  const list = EXERCISES.filter((e) => filter === 'ALL' || e.treino === filter);
+  // Em "Todos" cada exercício aparece uma vez (o mesmo movimento pode estar em dois treinos).
+  const list = EXERCISES.filter((e, i) => (filter === 'ALL' ? EXERCISES.findIndex((x) => (x.catalogo || x.id) === (e.catalogo || e.id)) === i : e.treino === filter));
   return (
     <Sheet visible={visible} onClose={onClose} title="Coleção ilustrada" tall>
       <Kicker>Arte por Josperd</Kicker>
       <View style={{marginVertical: 12}}><PersonaPicker /></View>
       <View style={{marginBottom: 12}}>
-        <Chips options={['ALL', 'A', 'B'] as ('ALL' | Treino)[]} value={filter} onChange={setFilter} format={(x) => (x === 'ALL' ? 'Todos' : `Treino ${x}`)} label={(x) => (x === 'ALL' ? 'Todos os treinos' : `Treino ${x}`)} />
+        <Chips options={['ALL', ...TREINOS] as ('ALL' | Treino)[]} value={filter} onChange={setFilter} format={(x) => (x === 'ALL' ? 'Todos' : x)} label={(x) => (x === 'ALL' ? 'Todos os treinos' : `Treino ${x}`)} />
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={GS.grid}>
         {list.map((e) => {
@@ -341,11 +342,11 @@ export function GallerySheet({visible, onClose, onZoom}: {visible: boolean; onCl
               <ArtFrame source={info.image} ratio={info.ratio} color={info.frame} maxH={150} pad={4} radius={R.md} dim={info.status === 'missing'} imgLabel={`Ilustração de ${e.nome}`} />
               <Text style={GS.code}>{e.codigo} · {e.grupo}</Text>
               <Text style={GS.name} numberOfLines={2}>{e.nome}</Text>
-              {info.status !== 'ok' && <Text style={GS.warn}>{info.status === 'missing' ? 'Capa decorativa' : 'Arte do Josperd'}</Text>}
+              {info.status !== 'ok' && <Text style={GS.warn}>{info.status === 'missing' ? 'Capa decorativa' : state.persona === 'loira' ? 'Arte do Josperd' : 'Arte da Camila'}</Text>}
             </Press>
           );
         })}
-        <Text style={[T.small, {width: '100%', marginTop: 6}]}>Na polia baixa frontal ainda não existe imagem específica: o Josperd é apenas uma capa decorativa.</Text>
+        <Text style={[T.small, {width: '100%', marginTop: 6}]}>A elevação frontal na polia baixa (B3) e o supino reto no chão (C1) ainda não têm ilustração: o Josperd aparece apenas como capa decorativa. Nos treinos C a F, só a Camila tem arte por enquanto.</Text>
       </ScrollView>
     </Sheet>
   );

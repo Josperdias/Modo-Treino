@@ -4,23 +4,36 @@ ROOT=Path(__file__).resolve().parents[1]
 web=json.loads((ROOT/'site/exercises.json').read_text())
 native=json.loads((ROOT/'native/exercises.json').read_text())
 assert web == native
-assert len(web)==14 and {x['id'] for x in web} == {'a1','a2','a3','a4','a5','a6','b1','b2','b3','b4','b5','b6','b7','b8'}
-assert len({x['id'] for x in web}) == len(web)
-assert sum(x['treino']=='A' for x in web)==6 and sum(x['treino']=='B' for x in web)==8
+# Treinos de braço A (6) e B (8), como sempre foram; B3 continua sem demonstração.
+braco=[x for x in web if x['treino'] in 'AB']
+assert {x['id'] for x in braco} == {'a1','a2','a3','a4','a5','a6','b1','b2','b3','b4','b5','b6','b7','b8'}
 assert next(x for x in web if x['id']=='b3')['imagem'] is None
-for ex in web:
-    if ex['imagem']:
-        assert (ROOT/'site'/ex['imagem']).is_file(),ex
-    if ex['imagemAlternativa']:
-        assert (ROOT/'site'/ex['imagemAlternativa']).is_file(),ex
-# Camila Camomila tem a própria ilustração em todo exercício que tem arte do movimento (a partir da 1.4.17), no site e no app.
+# 1.5.0: os quatro treinos da semana (C e E empurram, D e F puxam) com o exercício principal de cada espaço da proposta.
+assert len(web)==40, len(web)
+ids=[x['id'] for x in web]
+assert len(set(ids))==len(ids), 'ids repetidos'
+semana=[x for x in web if x['treino'] in 'CDEF']
+assert all(re.fullmatch(r'[c-f]\d-[a-z]\d{2}', x['id']) for x in semana), ids
+assert {t: sum(x['treino']==t for x in web) for t in 'ABCDEF'} == {'A':6,'B':8,'C':7,'D':6,'E':7,'F':6}
+assert {t: sum(x['series'] for x in web if x['treino']==t) for t in 'CDEF'} == {'C':16,'D':14,'E':16,'F':14}, 'séries por treino diferentes da proposta'
+for x in semana:
+    assert x['id'].startswith(x['codigo'].lower()+'-') and x['id'].endswith(x['catalogo'].lower()), x['id']
+for x in web:
+    assert x['treino']==x['codigo'][0], x['id']
+# Supino reto no chão (C1, fixo) ainda sem ilustração: aparece como "sem imagem", nunca com arte de outro exercício.
+c1=next(x for x in web if x['id']=='c1-h01')
+assert c1['imagem'] is None and c1['imagemAlternativa'] is None
 data_ts=(ROOT/'native/src/data.ts').read_text()
 for ex in web:
-    if ex['imagem']:
-        assert ex['imagemAlternativa'], f"{ex['id']}: falta a ilustração da Camila"
-        nome=ex['imagemAlternativa'].split('/')[-1]
-        assert (ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg')).is_file(), nome
-        assert f"'{nome}': require(" in data_ts, f'{nome} não está no mapa de imagens do app (native/src/data.ts)'
+    for campo in ('imagem','imagemAlternativa'):
+        if ex[campo]:
+            assert (ROOT/'site'/ex[campo]).is_file(), (ex['id'], ex[campo])
+            nome=ex[campo].split('/')[-1]
+            assert (ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg')).is_file(), nome
+            assert f"'{nome}': require(" in data_ts, f'{nome} não está no mapa de imagens do app (native/src/data.ts)'
+    # A Camila tem arte em todo exercício que tem alguma ilustração.
+    if ex['imagem']: assert ex['imagemAlternativa'], f"{ex['id']}: falta a ilustração da Camila"
+assert sum(1 for x in semana if x['imagemAlternativa']) == 25
 # O quadro da ilustração toma a forma da imagem: cada arquivo do app tem a proporção certa em RATIO (native/src/data.ts).
 def jpeg_size(path):
     b=path.read_bytes(); i=2
@@ -45,7 +58,7 @@ assert json.loads((ROOT/'native/app.json').read_text())['expo']['name']=='Modo T
 for f in [ROOT/'native/App.tsx', *(ROOT/'native/src').rglob('*.tsx')]:
     if f.name == 'Cassette.tsx': continue
     assert 'resizeMode="cover"' not in f.read_text(),f'{f}: arte de exercício nunca com cover (CLAUDE.md)'
-print('OK: 14 exercícios, arquivos de imagem, cópia nativa, Modo Música e identidade.')
+print(f'OK: {len(web)} exercícios, arquivos de imagem, cópia nativa, Modo Música e identidade.')
 
 for style in ('suave','arcade','minimal'):
     for event in ('button','series','finish','rest','count'):
