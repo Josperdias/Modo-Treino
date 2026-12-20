@@ -31,7 +31,8 @@ jobs:
 
   site-e2e:
     name: Site/PWA no Chromium (ponta a ponta)
-    runs-on: ubuntu-latest
+    # Playwright 1.56 ainda não instala o Chromium no ubuntu-latest (26.04): fixa a 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +47,8 @@ jobs:
 
   native:
     name: App Expo (typecheck, bundle Android, testes de interface)
-    runs-on: ubuntu-latest
+    # Playwright 1.56 ainda não instala o Chromium no ubuntu-latest (26.04): fixa a 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
