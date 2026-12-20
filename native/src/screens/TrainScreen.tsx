@@ -1,17 +1,17 @@
 import React from 'react';
-import {Alert, Image, ScrollView, StyleSheet, View} from 'react-native';
+import {Alert, ScrollView, StyleSheet, View} from 'react-native';
 import {Text} from '../text';
 import Animated, {FadeIn, FadeInDown, LinearTransition} from 'react-native-reanimated';
 import {EXERCISES, Exercise, imageInfo, personaShort, Treino, treinoTitle} from '../data';
 import {useApp} from '../store';
-import {Btn, Card, Float, Icon, Pattern, Pop, Press, Ring, Twinkle} from '../ui';
+import {ArtFrame, Btn, Card, Float, Icon, Pattern, Pop, Press, Ring, Twinkle} from '../ui';
 import {C, R, T, useNarrow} from '../theme';
 
 const TONE: Record<Treino, string> = {A: C.pink, B: C.sky};
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const longDate = () => capital(new Date().toLocaleDateString('pt-BR', {weekday: 'short', day: 'numeric', month: 'short'}).replace('.', ''));
 
-type Props = {treino: Treino; onBack: () => void; onTreino: (t: Treino) => void; onStart: (t: Treino, index?: number) => void; onEdit: (e: Exercise) => void; onFinished: () => void};
+type Props = {treino: Treino; onBack: () => void; onTreino: (t: Treino) => void; onStart: (t: Treino, index?: number) => void; onEdit: (e: Exercise) => void; onFinished: (updated: boolean) => void};
 
 export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, onFinished}: Props) {
   const app = useApp();
@@ -26,8 +26,8 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
 
   const finishNow = () => {
     const r = app.finishWorkout(treino);
-    if (r.ok) onFinished();
-    else Alert.alert(r.reason === 'already' ? 'Já concluído' : 'Marque uma série', r.reason === 'already' ? 'Você já finalizou esse treino hoje.' : 'Registre pelo menos uma série para concluir o treino.');
+    if (r.ok) onFinished(r.updated);
+    else Alert.alert('Marque uma série', 'Registre pelo menos uma série para concluir o treino.');
   };
 
   return (
@@ -48,7 +48,7 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
             </View>
             <Btn icon={all ? 'eye' : 'play'} small text={all ? 'REVER' : started ? 'CONTINUAR' : 'COMEÇAR'} label={all ? 'Rever o treino' : started ? 'Continuar o treino' : `Começar treino ${treino}`} onPress={() => onStart(treino)} style={{alignSelf: 'flex-start', marginTop: 16, minWidth: 150}} />
           </View>
-          <Float amplitude={4} rotate={5} style={[S.heroArtBox, narrow && {width: 88, height: 128, marginLeft: 4}]}><Image source={art.image} resizeMode="contain" style={{width: '100%', height: '100%'}} accessibilityLabel={`Ilustração de ${personaShort(state.persona)}`} /></Float>
+          <Float amplitude={4} rotate={5} style={[S.heroArtBox, narrow && {marginLeft: 4}]}><ArtFrame source={art.image} ratio={art.ratio} color={art.frame} maxW={narrow ? 92 : 124} maxH={narrow ? 128 : 170} pad={4} radius={14} imgLabel={`Ilustração de ${personaShort(state.persona)}`} /></Float>
         </Card>
       </Animated.View>
 
@@ -74,7 +74,7 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
         return (
           <Animated.View key={e.id} entering={FadeInDown.delay(60 + i * 45).duration(320)} layout={LinearTransition} style={{marginBottom: 6}}>
             <Pop accessibilityRole="button" accessibilityLabel={`Abrir ${e.nome}`} onPress={() => onStart(treino, i)} color={complete ? '#E3F8EC' : C.card} radius={R.lg} offset={4} quiet innerStyle={S.row}>
-              <View style={S.thumb}><Image source={info.image} resizeMode="contain" style={{width: '100%', height: '100%'}} accessibilityLabel={`Ilustração de ${e.nome}`} /></View>
+              <ArtFrame source={info.image} ratio={info.ratio} color={info.frame} maxW={92} maxH={92} pad={3} radius={R.md} dim={info.status === 'missing'} imgLabel={`Ilustração de ${e.nome}`} />
               <View style={{flex: 1}}>
                 <Text style={S.rowName} numberOfLines={2}>{e.nome}</Text>
                 <Text style={T.small}>{tot} × {c.reps} · {c.peso ? `${c.peso} kg` : 'carga a definir'}</Text>
@@ -110,13 +110,12 @@ const S = StyleSheet.create({
   ringRow: {flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14},
   ringText: {fontSize: 17, fontWeight: '900', color: C.ink},
   ringCaption: {flex: 1, fontSize: 12, fontWeight: '700', color: 'rgba(20,27,52,.78)'},
-  heroArtBox: {width: 118, height: 170, borderRadius: 14, backgroundColor: C.card, padding: 4, alignSelf: 'center', marginLeft: 8, borderWidth: 2, borderColor: C.ink},
+  heroArtBox: {alignSelf: 'center', marginLeft: 8},
   seg: {flexDirection: 'row', gap: 12, marginTop: 22, marginBottom: 18},
   segItem: {alignItems: 'center', paddingVertical: 10},
   segText: {fontSize: 20, fontWeight: '900', letterSpacing: 0.6, color: C.ink},
   segSub: {fontSize: 11, color: C.muted, marginTop: 1, fontWeight: '500'},
   row: {flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10},
-  thumb: {width: 92, height: 92, borderRadius: R.md, backgroundColor: '#F4F0E6', padding: 3, borderWidth: 2, borderColor: C.ink},
   rowName: {fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 2},
   badge: {minWidth: 46, height: 36, paddingHorizontal: 8, borderRadius: 18, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.ink},
   badgeDone: {backgroundColor: C.mint},

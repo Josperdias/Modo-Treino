@@ -2,7 +2,7 @@ import React, {createContext, useCallback, useContext, useEffect, useMemo, useRe
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {DEFAULT_SOUNDS, normalizeSoundSettings, setSoundSettings, SoundSettings} from '../SoundFX';
 import type {Session} from '../logic';
-import {clampSeries, normalizeRest, setSkipped, snapshotSession, workoutProgress} from '../logic';
+import {clampSeries, clockTime, normalizeRest, removeSession, setSkipped, snapshotSession, sortSessions, upsertSession, workoutProgress} from '../logic';
 import {EXERCISES, Exercise, Persona, Treino} from './data';
 import type {ExVideo} from './video';
 
@@ -53,9 +53,17 @@ type Ctx = {
   progress: (t: Treino) => ReturnType<typeof workoutProgress>;
   setDone: (e: Exercise, next: boolean[]) => void;
   saveOverride: (e: Exercise, o: Override) => void;
-  finishWorkout: (t: Treino) => {ok: true; session: Session} | {ok: false; reason: 'empty' | 'already'};
+  /** Salva o treino de hoje no histórico; se ele já foi salvo hoje, o registro é atualizado (`updated`). */
+  finishWorkout: (t: Treino) => {ok: true; session: Session; updated: boolean} | {ok: false; reason: 'empty'};
+  deleteSession: (x: Session) => void;
   resetToday: (t: Treino) => void;
 };
+
+/** Histórico salvo: só registros com data e treino válidos, em ordem cronológica (recordes e sequência dependem dela). */
+function loadSessions(v: unknown): Session[] {
+  if (!Array.isArray(v)) return [];
+  return sortSessions(v.filter((x): x is Session => !!x && typeof x === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String((x as Session).date)) && ((x as Session).treino === 'A' || (x as Session).treino === 'B')));
+}
 
 const AppContext = createContext<Ctx | null>(null);
 
@@ -70,7 +78,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       if (!v) return;
       try {
         const j = JSON.parse(v);
-        setState({...INITIAL, ...j, ...normalizeRest(j), persona: j.persona === 'loira' ? 'loira' : 'vinho', sounds: normalizeSoundSettings(j.sounds), voice: j.voice === true, skipped: j.skipped && typeof j.skipped === 'object' ? j.skipped : {}, pos: j.pos && typeof j.pos === 'object' ? j.pos : {}, videos: j.videos && typeof j.videos === 'object' ? j.videos : {}});
+        setState({...INITIAL, ...j, ...normalizeRest(j), persona: j.persona === 'loira' ? 'loira' : 'vinho', sounds: normalizeSoundSettings(j.sounds), voice: j.voice === true, skipped: j.skipped && typeof j.skipped === 'object' ? j.skipped : {}, pos: j.pos && typeof j.pos === 'object' ? j.pos : {}, videos: j.videos && typeof j.videos === 'object' ? j.videos : {}, sessions: loadSessions(j.sessions)});
       } catch { /* dados antigos corrompidos: começa do zero sem travar */ }
     }).catch(() => {}).finally(() => setLoaded(true));
   }, []);
@@ -98,12 +106,12 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       finishWorkout: (t) => {
         const p = progress(t);
         if (p.sets < 1) return {ok: false, reason: 'empty'};
-        if (ref.current.sessions.some((x) => x.date === todayKey() && x.treino === t)) return {ok: false, reason: 'already'};
-        const d = new Date();
-        const session = snapshotSession({exercises: EXERCISES, treino: t, date: todayKey(), time: d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}), getConf: conf, getDone: done, getSkipped: skipped});
-        setState((s) => ({...s, sessions: [...s.sessions, session]}));
-        return {ok: true, session};
+        const session = snapshotSession({exercises: EXERCISES, treino: t, date: todayKey(), time: clockTime(new Date()), getConf: conf, getDone: done, getSkipped: skipped});
+        const updated = ref.current.sessions.some((x) => x.date === session.date && x.treino === t);
+        setState((s) => ({...s, sessions: upsertSession(s.sessions, session).sessions}));
+        return {ok: true, session, updated};
       },
+      deleteSession: (x) => setState((s) => ({...s, sessions: removeSession(s.sessions, x.date, x.treino, x.time)})),
       resetToday: (t) => setState((s) => { const sets = {...s.sets}; const sk = {...s.skipped}; const ps = {...s.pos}; delete sets[`${todayKey()}:${t}`]; delete sk[`${todayKey()}:${t}`]; delete ps[`${todayKey()}:${t}`]; return {...s, sets, skipped: sk, pos: ps}; }),
     };
     // state muda → recalcula; conf/done leem o ref já atualizado

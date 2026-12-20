@@ -2,6 +2,21 @@
 
 Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versionamento semântico.
 
+## [1.4.18] — 2026-12-20
+
+### Quadro do tamanho da ilustração: rosa para a Camila, azul para o Josperd 🌸
+- O quadro de cada ilustração **toma a forma da imagem**: as artes quadradas da Camila ganham quadro quadrado e as do Josperd, retrato, **sem as faixas vazias** em volta. A arte continua inteira, sem corte.
+- A cor segue quem desenhou: **rosa** na arte da Camila e **azul** na do Josperd (inclusive quando a arte dele aparece no lugar da dela).
+- Vale para o modo execução, a miniatura do descanso, a lista do treino, o cartão do treino, o início, a edição do exercício, a coleção, a escolha de personagem e a busca, no app e no site.
+
+### Correções no histórico
+- **Ordem do calendário**: o histórico é sempre ordenado por data e hora, inclusive depois de importar um backup fora de ordem. Antes, os recordes (★) podiam aparecer no treino errado.
+- **Finalizar de novo no mesmo dia** agora **atualiza** o registro de hoje (com as séries feitas depois) em vez de recusar com "já finalizado".
+- **Exercícios "não vou fazer"** aparecem no detalhe do registro com o selo **NÃO FEITO**, e entram na planilha CSV com 0 séries.
+- **Apagar um registro**: botão "APAGAR ESTE REGISTRO" no detalhe, sempre com confirmação. Recordes e sequência são recalculados.
+- Registros sem hora (antigos ou importados) não mostram mais "· ·" na linha de resumo. A hora passa a ser gravada sempre como HH:MM.
+- Histórico salvo com dados inválidos é limpo ao abrir o app, em vez de quebrar a tela de progresso.
+
 ## [1.4.17] — 2026-12-20
 
 ### Camila Camomila com ilustrações novas em todos os exercícios ✿

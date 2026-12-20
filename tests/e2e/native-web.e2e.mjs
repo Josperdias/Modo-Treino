@@ -317,6 +317,58 @@ test('completar tudo mostra "treino completo"; finalizar salva com detalhe e vol
   await context.close();
 });
 
+test('histórico: ordem do calendário, sem "· ·" sem hora, mostra o que NÃO foi feito e apaga um registro com confirmação', {skip}, async () => {
+  const it = (peso) => [{id: 'a1', nome: 'Rosca direta na barra W', series: 3, reps: 5, peso}];
+  const sessions = [   // gravados fora de ordem (ex.: backup antigo)
+    {date: '2026-03-10', time: '08:00', treino: 'A', sets: 3, percent: 13, volume: 180, items: it(12), skipped: [{id: 'a2', nome: 'Rosca concentrada'}]},
+    {date: '2026-03-01', time: '', treino: 'B', sets: 4, percent: 17},
+    {date: '2026-03-05', time: '07:30', treino: 'A', sets: 3, percent: 13, volume: 150, items: it(10)},
+  ];
+  const {context, page, errors} = await open({seed: {[APP]: {sessions}}});
+  await tab(page, 'Progresso'); await page.getByText('Seu histórico.').waitFor();
+  const heads = await page.getByLabel(/^Treino [AB], \d\d\/\d\d\/2026/).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').slice(0, 20)));
+  assert.deepEqual(heads, ['Treino A, 10/03/2026', 'Treino A, 05/03/2026', 'Treino B, 01/03/2026'], 'mais recente primeiro');
+  const txt = await body(page);
+  assert.ok(!/·\s*·/.test(txt), 'sem "· ·" quando a hora não foi gravada');
+  assert.match(txt, /01\/03\/2026 · 4 séries/);
+  assert.match(txt, /RECORDE/, 'o recorde é do treino de 10/03 (12 kg > 10 kg), mesmo gravado fora de ordem');
+  await page.getByLabel(/^Treino A, 10\/03\/2026/).click();
+  assert.match(await body(page), /Rosca concentrada[\s\S]*NÃO FEITO/);
+  await page.getByLabel('Apagar o registro do treino A de 10/03/2026').click();
+  await page.getByText('Apagar este registro?').waitFor();
+  await page.getByLabel('MANTER').click(); await settle(page, 300);
+  assert.equal((await store(page)).sessions.length, 3, 'cancelar não apaga');
+  await page.getByLabel('Apagar o registro do treino A de 10/03/2026').click();
+  await page.getByLabel('APAGAR', {exact: true}).click(); await settle(page, 400);
+  const left = (await store(page)).sessions;
+  assert.deepEqual(left.map((x) => x.date), ['2026-03-01', '2026-03-05']);
+  assert.ok(!/RECORDE/.test(await body(page)), 'sem o treino apagado, não há mais recorde');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('finalizar de novo no mesmo dia atualiza o registro de hoje em vez de recusar', {skip}, async () => {
+  const {context, page} = await open();
+  await openTreino(page, 'A'); await startWorkout(page);
+  await setBtn(page, 2).click(); await settle(page, 200);
+  await page.getByLabel('Sair do modo execução').click();
+  await page.getByLabel('FINALIZAR TREINO A').click();
+  await page.getByText('Seu histórico.').waitFor();
+  assert.match(await body(page), /Treino salvo no histórico/);
+  let s = (await store(page)).sessions;
+  assert.equal(s.length, 1); assert.equal(s[0].sets, 2); assert.match(s[0].time, /^\d\d:\d\d$/);
+  // voltou e fez mais uma série: finalizar de novo atualiza o mesmo registro
+  await tab(page, 'Início'); await openTreino(page, 'A'); await startWorkout(page);
+  await setBtn(page, 3).click(); await settle(page, 300);
+  await page.getByLabel('Sair do modo execução').click();
+  await page.getByLabel('FINALIZAR TREINO A').click();
+  await page.getByText('Seu histórico.').waitFor();
+  assert.match(await body(page), /Registro de hoje atualizado/);
+  s = (await store(page)).sessions;
+  assert.equal(s.length, 1, 'não duplica'); assert.equal(s[0].sets, 3, 'a série feita depois entra no registro');
+  await context.close();
+});
+
 test('navegar entre exercícios, ver como fazer, e Recomeçar apaga só as séries de hoje', {skip}, async () => {
   const {context, page} = await open();
   await startWorkout(page);

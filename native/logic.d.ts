@@ -27,6 +27,10 @@ export function personalBests(sessions: Session[]): Record<string, {peso: number
 export function totalVolume(sessions: Session[]): number;
 export function streak(sessions: {date: string}[], todayKey: string): number;
 export function sessionsToCsv(sessions: Session[]): string;
+export function clockTime(d?: Date): string;
+export function sortSessions(sessions: Session[]): Session[];
+export function upsertSession(sessions: Session[], session: Session): {sessions: Session[]; replaced: boolean};
+export function removeSession(sessions: Session[], date: string, treino: Treino, time?: string): Session[];
 export function validateBackup(obj: unknown): BackupData;
 
 export type ProgressItem = {id: string; total: number; done: number; complete: boolean; skipped: boolean};

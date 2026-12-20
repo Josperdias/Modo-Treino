@@ -1,13 +1,13 @@
 /** Modo execução: um cartão por exercício, botões grandes para marcar as séries e descanso entre exercícios. */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Alert, BackHandler, Image, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
+import {Alert, BackHandler, ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {Text} from '../text';
 import Animated, {Easing, FadeIn, FadeInRight, FadeOut, FadeOutLeft, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn} from 'react-native-reanimated';
 import {doneCount, nextStep, restPlan, snapshotSession, tapSeries} from '../../logic';
 import {playCount, playSound} from '../../SoundFX';
 import {EXERCISES, Exercise, imageInfo, Treino} from '../data';
 import {todayKey, useApp} from '../store';
-import {AText, Btn, Confetti, Confirm, FitText, Float, Icon, Pattern, Pop, Press, Pulse, Ring, Sheet, useToast} from '../ui';
+import {ArtFrame, AText, Btn, Confetti, Confirm, FitText, Float, Icon, Pattern, Pop, Press, Pulse, Ring, Sheet, useToast} from '../ui';
 import ExerciseVideo from '../ExerciseVideo';
 import {calar, falar} from '../voice';
 import Svg, {Defs, LinearGradient, Path, Pattern as SvgPattern, RadialGradient, Rect, Stop} from 'react-native-svg';
@@ -21,7 +21,7 @@ type Props = {
   treino: Treino;
   startIndex?: number;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (updated: boolean) => void;
   onOpenMusic: () => void;
   onZoom: (e: Exercise) => void;
   onEdit: (e: Exercise) => void;
@@ -114,6 +114,8 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
   const app = useApp();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const winH = useWindowDimensions().height;
+  const figMaxH = Math.round(Math.min(360, Math.max(250, winH * 0.42)));   // o quadro rosa toma a forma da arte e cabe nesta altura
   const narrow = useNarrow();
   const {state} = app;
   const list = EXERCISES.filter((x) => x.treino === treino);
@@ -245,8 +247,8 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
   const save = () => {
     setAskFinish(false);
     const r = app.finishWorkout(treino);
-    if (r.ok) { playSound('finish'); onSaved(); }
-    else toast.show(r.reason === 'already' ? 'Você já finalizou esse treino hoje.' : 'Marque pelo menos uma série.');
+    if (r.ok) { playSound('finish'); onSaved(r.updated); }
+    else toast.show('Marque pelo menos uma série.');
   };
 
   // Botões da notificação chegam aqui (a ref guarda sempre a versão mais nova do estado).
@@ -305,7 +307,7 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
         {top("DESCANSO")}
         <View style={W.center}>
           <Animated.View entering={FadeIn} style={W.next}>
-            <View style={W.nextImgBox}><Image source={ni.image} resizeMode="contain" style={[W.nextImg, ni.status === 'missing' && {opacity: 0.5}]} accessibilityLabel={ni.status === 'missing' ? `${nx.nome}: sem imagem do exercício` : `Ilustração de ${nx.nome}`} /></View>
+            <ArtFrame source={ni.image} ratio={ni.ratio} color={ni.frame} maxW={76} maxH={84} pad={3} radius={R.md} dim={ni.status === 'missing'} imgLabel={ni.status === 'missing' ? `${nx.nome}: sem imagem do exercício` : `Ilustração de ${nx.nome}`} />
             <View style={{flex: 1}}>
               <Text style={W.nextOver}>{between ? `PRÓXIMA: SÉRIE ${cur + 1} DE ${total}` : `PRÓXIMO EXERCÍCIO ${st.type === 'exercise' ? st.index + 1 : i + 1}/${list.length}`}</Text>
               <Text style={W.nextName}>{nx.nome.toUpperCase()}</Text>
@@ -350,8 +352,7 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
       <ScrollView ref={bodyRef} contentContainerStyle={W.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Animated.View key={ex.id} entering={FadeInRight.duration(260)} exiting={FadeOutLeft.duration(160)}>
           <Animated.View layout={LinearTransition.duration(240)}>
-          <Pop accessibilityRole="imagebutton" accessibilityLabel={`Ampliar a ilustração de ${ex.nome}`} onPress={() => onZoom(ex)} quiet radius={R.xl} offset={6} color="#B4CDF6" innerStyle={W.figure}>
-            <Image source={info.image} resizeMode="contain" style={[W.img, info.status === 'missing' && {opacity: 0.5}]} accessibilityLabel={`Ilustração de ${ex.nome}`} />
+          <ArtFrame source={info.image} ratio={info.ratio} color={info.frame} maxH={figMaxH} pad={6} radius={R.xl} offset={6} dim={info.status === 'missing'} imgLabel={`Ilustração de ${ex.nome}`} label={`Ampliar a ilustração de ${ex.nome}`} onPress={() => onZoom(ex)}>
             <View style={W.zoomBadge}><Icon name="expand-outline" size={16} color={C.white} /></View>
             {skippedNow ? (
               <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(160)} style={W.skipOver} accessibilityRole="alert">
@@ -369,11 +370,11 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
                 <View style={W.skipHzBottom} pointerEvents="none"><Hazard id="hzBottom" h={12} /></View>
                 <View style={W.skipX}><Icon name="close" size={60} color={C.white} /></View>
                 <Text style={W.skipKicker}>VOCÊ MARCOU</Text>
-                <Text style={W.skipTitle}>NÃO VOU FAZER</Text>
+                <FitText style={W.skipTitle}>NÃO VOU FAZER</FitText>
                 <Btn small kind="primary" icon="arrow-undo" text="VOLTAR E FAZER ESTE" label={`Fazer ${ex.nome} agora`} onPress={undoSkip} style={{marginTop: 12, alignSelf: 'center'}} />
               </Animated.View>
             ) : null}
-          </Pop>
+          </ArtFrame>
           <View style={[W.chip, info.status === 'fallback' && {backgroundColor: '#FFE6A1'}, info.status === 'missing' && {backgroundColor: '#FFC5D3'}]}><Text style={W.chipText}>{info.label}</Text></View>
           {info.status !== 'ok' && <Text style={[T.small, {textAlign: 'center', marginTop: 6}]}>{info.note}</Text>}
 
@@ -447,8 +448,6 @@ const W = StyleSheet.create({
   skipTitle: {fontSize: 34, lineHeight: 36, fontWeight: '900', color: C.white, letterSpacing: 0.6, textShadowColor: 'rgba(20,27,52,.55)', textShadowOffset: {width: 0, height: 2}, textShadowRadius: 6},
   skippedNote: {fontSize: 14, lineHeight: 20, color: C.ink, textAlign: 'center', marginTop: 10, fontWeight: '700'},
   body: {padding: 18, paddingBottom: 24},
-  figure: {height: 270, padding: 6, overflow: 'hidden'},
-  img: {width: '100%', height: '100%'},
   zoomBadge: {position: 'absolute', right: 12, bottom: 12, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(20,27,52,.78)', alignItems: 'center', justifyContent: 'center'},
   chip: {alignSelf: 'center', marginTop: 12, paddingHorizontal: 16, paddingVertical: 7, borderRadius: R.pill, backgroundColor: C.card, ...INK},
   chipText: {fontSize: 11, fontWeight: '900', letterSpacing: 1, color: C.ink},
@@ -482,8 +481,6 @@ const W = StyleSheet.create({
   doneTitle: {fontSize: 42, fontWeight: '900', letterSpacing: -1.5, color: C.ink, textAlign: 'center', lineHeight: 44, marginTop: 24},
   lead: {fontSize: 15, lineHeight: 22, color: C.ink, textAlign: 'center', marginTop: 14},
   next: {flexDirection: 'row', alignItems: 'center', gap: 14, alignSelf: 'stretch', backgroundColor: C.navy2, borderRadius: R.lg, padding: 14, marginBottom: 34},
-  nextImgBox: {width: 76, height: 76, borderRadius: R.md, backgroundColor: C.card, padding: 4},
-  nextImg: {width: '100%', height: '100%'},
   nextOver: {fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: C.yellow},
   nextName: {fontSize: 15, fontWeight: '900', color: C.white, marginTop: 4},
   nextMeta: {fontSize: 12, color: '#B7C1E3', marginTop: 3},

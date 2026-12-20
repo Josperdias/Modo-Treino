@@ -1,5 +1,5 @@
 import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
-import {Modal, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, TextStyle, useWindowDimensions, View, ViewStyle} from 'react-native';
+import {Image, ImageSourcePropType, Modal, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, TextStyle, useWindowDimensions, View, ViewStyle} from 'react-native';
 import {Text} from './text';
 import Animated, {useReducedMotion, cancelAnimation, Easing, FadeInDown, FadeOutDown, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming} from 'react-native-reanimated';
 import Svg, {Circle, Defs, G, Line, LinearGradient, Path, Pattern as SvgPattern, Rect, Stop} from 'react-native-svg';
@@ -90,6 +90,39 @@ export function Pop({color = C.yellow, radius = R.pill, offset = 4, shadowColor 
       <View pointerEvents="none" style={{position: 'absolute', left: offset, top: offset, right: -offset, bottom: -offset, borderRadius: radius, backgroundColor: shadowColor}} />
       <Animated.View style={[{borderRadius: radius, backgroundColor: color, overflow: 'hidden'}, border && {borderWidth: 2, borderColor: C.ink}, front, innerStyle]}>{children}</Animated.View>
     </Pressable>
+  );
+}
+
+/**
+ * Quadro da ilustração (rosa para a Camila, azul para o Josperd: passe `color`). Toma exatamente a forma da imagem (proporção `ratio` = largura ÷ altura) e cabe em
+ * `maxW` × `maxH`: sem faixas vazias em volta e sem cortar a arte (sempre `contain`). Sem `maxW`, usa a largura disponível.
+ */
+type ArtFrameProps = {source: ImageSourcePropType; ratio: number; maxH: number; maxW?: number; pad?: number; radius?: number; offset?: number; color?: string; dim?: boolean; imgLabel?: string; onPress?: () => void; label?: string; style?: StyleProp<ViewStyle>; children?: React.ReactNode};
+export function ArtFrame({source, ratio, maxH, maxW, pad = 5, radius = R.lg, offset = 0, color = C.pink, dim = false, imgLabel, onPress, label, style, children}: ArtFrameProps) {
+  const win = useWindowDimensions();
+  const [avail, setAvail] = useState(0);
+  const chrome = pad * 2 + 4;   // espaço rosa + borda de tinta dos dois lados
+  const r = ratio > 0 ? ratio : 1;
+  let iw = Math.max(1, (maxW ?? (avail || win.width - 40)) - offset - chrome);
+  let ih = iw / r;
+  const ihMax = Math.max(1, maxH - offset - chrome);
+  if (ih > ihMax) { ih = ihMax; iw = ih * r; }
+  const size = {width: Math.round(iw) + chrome, height: Math.round(ih) + chrome};
+  const img = <Image source={source} resizeMode="contain" style={[{width: '100%', height: '100%', borderRadius: Math.max(0, radius - pad - 2)}, dim && {opacity: 0.5}]} accessibilityLabel={imgLabel} />;
+  const face: StyleProp<ViewStyle> = [size, {padding: pad}];
+  const frame = onPress ? (
+    <Pop accessibilityRole="imagebutton" accessibilityLabel={label} onPress={onPress} quiet radius={radius} offset={offset} color={color} innerStyle={face}>{img}{children}</Pop>
+  ) : (
+    <View style={{marginRight: offset, marginBottom: offset}}>
+      {offset > 0 && <View pointerEvents="none" style={{position: 'absolute', left: offset, top: offset, right: -offset, bottom: -offset, borderRadius: radius, backgroundColor: C.ink}} />}
+      <View style={[face, {borderRadius: radius, backgroundColor: color, borderWidth: 2, borderColor: C.ink, overflow: 'hidden'}]}>{img}{children}</View>
+    </View>
+  );
+  return (
+    <View onLayout={maxW === undefined ? (e) => setAvail(Math.round(e.nativeEvent.layout.width)) : undefined}
+      style={[{alignItems: 'center', justifyContent: 'center'}, maxW === undefined ? {alignSelf: 'stretch'} : {width: maxW, height: maxH}, style]}>
+      {frame}
+    </View>
   );
 }
 

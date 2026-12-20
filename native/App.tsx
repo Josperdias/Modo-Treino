@@ -33,7 +33,7 @@ import {C, R, useNarrow} from './src/theme';
 // O fliperama (Skia) só é carregado quando o jogador o abre: nada disso pesa na abertura do app.
 const ArcadeScreen = React.lazy(() => import('./src/arcade/ArcadeScreen'));
 
-const APP_VERSION='1.4.17';
+const APP_VERSION='1.4.18';
 
 type Tab = 'home' | 'music' | 'search' | 'progress';
 const TABS: {key: Tab; label: string; icon: IconName; on: IconName}[] = [
@@ -158,7 +158,7 @@ function Shell() {
         {tab === 'home' && open && (
           <Animated.View entering={SlideInRight.duration(280)} exiting={SlideOutRight.duration(220)} style={S.layer}>
             <TrainScreen treino={open} onBack={() => setOpen(null)} onTreino={setOpen} onStart={(t, index) => setWorkout({t, index})} onEdit={setEditing}
-              onFinished={() => { toast.show('Treino salvo no histórico ✓'); setOpen(null); setTab('progress'); }} />
+              onFinished={(updated) => { toast.show(updated ? 'Registro de hoje atualizado no histórico ✓' : 'Treino salvo no histórico ✓'); setOpen(null); setTab('progress'); }} />
           </Animated.View>
         )}
       </View>
@@ -170,7 +170,7 @@ function Shell() {
 
       {workout && (
         <WorkoutScreen key={`${workout.t}-${workout.index ?? 'x'}`} treino={workout.t} startIndex={workout.index} onClose={() => setWorkout(null)}
-          onSaved={() => { setWorkout(null); setOpen(null); toast.show('Treino salvo no histórico ✓'); setTab('progress'); }}
+          onSaved={(updated) => { setWorkout(null); setOpen(null); toast.show(updated ? 'Registro de hoje atualizado no histórico ✓' : 'Treino salvo no histórico ✓'); setTab('progress'); }}
           onOpenMusic={() => setNowOpen(true)} onZoom={openZoom} onEdit={setEditing} />
       )}
       <EditSheet exercise={editing} onClose={() => setEditing(null)} onZoom={openZoom} />

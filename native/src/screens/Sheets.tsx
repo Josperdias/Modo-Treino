@@ -1,15 +1,15 @@
 import React, {useEffect, useState} from 'react';
-import {Alert, Image, Keyboard, Linking, ScrollView, StyleSheet, View} from 'react-native';
+import {Alert, Keyboard, Linking, ScrollView, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../text';
 import {DEFAULT_SOUNDS, playSound, SOUND_STYLES} from '../../SoundFX';
-import {EXERCISES, Exercise, file, imageInfo, Persona, personaName, Treino} from '../data';
+import {EXERCISES, Exercise, file, fileRatio, frameColor, imageInfo, Persona, personaName, Treino} from '../data';
 import {useApp} from '../store';
 import {BackupApi, shareBackup, shareCsv} from '../backup';
 import {GITHUB_REPO} from '../updates';
 import {ModoPlayback, NotificationStyle} from '../../modules/modo-playback';
 import {abrirAjustesDeNotificacao, diagnostico, estadoNotificacoes, mostrarTreino, NotifState, pedirNotificacoes} from '../notify';
 import {ModoNotif} from '../../modules/modo-notif';
-import {Btn, Card, Chips, Icon, Kicker, Pop, Press, Sheet, Switch, useToast} from '../ui';
+import {ArtFrame, Btn, Card, Chips, Icon, Kicker, Pop, Press, Sheet, Switch, useToast} from '../ui';
 import {NO_TAPS, registerTap, type TapState} from '../arcade/unlock';
 import {updateArcade, useArcade} from '../arcade/arcadeStore';
 import ExerciseVideo from '../ExerciseVideo';
@@ -32,7 +32,7 @@ export function PersonaPicker() {
           <Pop key={p} accessibilityRole="button" accessibilityState={{selected: on}} accessibilityLabel={p === 'loira' ? 'Escolher Camila Camomila, a ruivinha' : 'Escolher Josperd'}
             onPress={() => update((s) => ({...s, persona: p}))} color={on ? C.yellow : C.card} radius={R.lg} offset={on ? 3 : 5} style={{flex: 1}} innerStyle={PS.card}>
             <View style={PS.img}>
-              <Image source={file(p === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png')} resizeMode="contain" style={{width: '100%', height: '100%'}} />
+              <ArtFrame source={file(p === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png')} ratio={fileRatio(p === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png')} color={frameColor(p === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png')} maxH={118} pad={4} radius={R.md} />
               <View style={PS.glyph}><Glyph persona={p} size={34} spin={on} /></View>
             </View>
             <Text style={PS.name} numberOfLines={1}>{p === 'loira' ? 'CAMILA' : 'JOSPERD'}</Text>
@@ -45,7 +45,7 @@ export function PersonaPicker() {
 }
 const PS = StyleSheet.create({
   card: {padding: 10, alignItems: 'center'},
-  img: {width: '100%', height: 118, backgroundColor: '#F4F0E6', borderRadius: R.md, padding: 4, borderWidth: 2, borderColor: C.ink},
+  img: {alignSelf: 'stretch'},
   glyph: {position: 'absolute', top: -10, left: -10},
   name: {fontSize: 17, fontWeight: '900', color: C.ink, marginTop: 8, letterSpacing: 0.6},
   sub: {fontSize: 12, fontWeight: '500', color: 'rgba(20,27,52,.7)'},
@@ -275,9 +275,7 @@ export function EditSheet({exercise, onClose, onZoom}: {exercise: Exercise | nul
       {exercise && info && (
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom: 24}}>
           <Text style={T.kicker}>{exercise.codigo} · {exercise.grupo}</Text>
-          <Press accessibilityRole="imagebutton" accessibilityLabel={`Ampliar a ilustração de ${exercise.nome}`} onPress={() => onZoom(exercise)} scaleTo={0.985} quiet style={ES.art}>
-            <Image source={info.image} resizeMode="contain" style={{width: '100%', height: '100%'}} accessibilityLabel={`Ilustração de ${exercise.nome}`} />
-          </Press>
+          <ArtFrame source={info.image} ratio={info.ratio} color={info.frame} maxH={260} pad={6} radius={R.xl} offset={4} dim={info.status === 'missing'} style={ES.art} imgLabel={`Ilustração de ${exercise.nome}`} label={`Ampliar a ilustração de ${exercise.nome}`} onPress={() => onZoom(exercise)} />
           {info.status !== 'ok' && <Text style={[T.small, {marginTop: 6, color: '#A94865'}]}>{info.note}</Text>}
           <Text style={[T.body, {marginTop: 12}]}>{exercise.orientacao}</Text>
           <Text style={[T.small, {marginTop: 6}]}>{exercise.nota}</Text>
@@ -318,7 +316,7 @@ function Field({label, value, onChange, keyboardType, placeholder, flex = 1}: {l
   );
 }
 const ES = StyleSheet.create({
-  art: {height: 230, borderRadius: R.xl, backgroundColor: C.white, padding: 8, marginTop: 10},
+  art: {marginTop: 10},
   fields: {flexDirection: 'row', gap: 10, marginTop: 18},
   label: {fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: C.muted, marginBottom: 6},
   input: {height: 52, borderRadius: R.md, backgroundColor: C.white, paddingHorizontal: 14, fontSize: 18, fontWeight: '800', color: C.ink},
@@ -340,7 +338,7 @@ export function GallerySheet({visible, onClose, onZoom}: {visible: boolean; onCl
           const info = imageInfo(e, state.persona);
           return (
             <Press key={e.id} accessibilityRole="imagebutton" accessibilityLabel={`Ampliar a ilustração de ${e.nome}`} onPress={() => onZoom(e)} scaleTo={0.97} quiet style={GS.card}>
-              <View style={GS.art}><Image source={info.image} resizeMode="contain" style={{width: '100%', height: '100%'}} accessibilityLabel={`Ilustração de ${e.nome}`} /></View>
+              <ArtFrame source={info.image} ratio={info.ratio} color={info.frame} maxH={150} pad={4} radius={R.md} dim={info.status === 'missing'} imgLabel={`Ilustração de ${e.nome}`} />
               <Text style={GS.code}>{e.codigo} · {e.grupo}</Text>
               <Text style={GS.name} numberOfLines={2}>{e.nome}</Text>
               {info.status !== 'ok' && <Text style={GS.warn}>{info.status === 'missing' ? 'Capa decorativa' : 'Arte do Josperd'}</Text>}
@@ -355,7 +353,6 @@ export function GallerySheet({visible, onClose, onZoom}: {visible: boolean; onCl
 const GS = StyleSheet.create({
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 30},
   card: {width: '47.5%', backgroundColor: C.white, borderRadius: R.lg, padding: 10, ...shadow.soft},
-  art: {height: 140, backgroundColor: '#F4F0E6', borderRadius: R.md, padding: 4},
   code: {fontSize: 10, fontWeight: '800', letterSpacing: 0.8, color: C.muted, marginTop: 8, textTransform: 'uppercase'},
   name: {fontSize: 13, fontWeight: '800', color: C.ink, marginTop: 2},
   warn: {fontSize: 10, fontWeight: '800', color: '#A94865', marginTop: 3},

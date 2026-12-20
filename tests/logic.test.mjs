@@ -452,3 +452,46 @@ test('cleanDeco: imagem menor que a área (zoom abaixo de 1) e modos inteira/est
   assert.deepEqual(L.cleanDeco({image: 'file:///a.jpg', imgFit: {m: 'stretch'}}), {image: 'file:///a.jpg', imgFit: {m: 'stretch', z: 1, x: 0, y: 0}});
   assert.deepEqual(L.cleanDeco({image: 'file:///a.jpg', imgFit: {m: 'qualquer', z: 1}}), {image: 'file:///a.jpg'}, 'modo desconhecido vira preencher e some');
 });
+
+/* ---------- histórico: ordem, atualização do dia, apagar, hora e itens "não feitos" ---------- */
+test('sortSessions: ordem do calendário (data e hora), estável e sem mexer no original', () => {
+  const a = {date: '2026-10-10', time: '18:00', treino: 'A'}, b = {date: '2026-10-09', time: '', treino: 'B'}, c = {date: '2026-10-10', time: '07:05', treino: 'B'}, d = {date: '2026-10-10', time: '18:00', treino: 'B'};
+  const list = [a, b, c, d];
+  assert.deepEqual(L.sortSessions(list), [b, c, a, d]);
+  assert.deepEqual(list, [a, b, c, d]);
+  assert.deepEqual(L.sortSessions(null), []);
+});
+test('annotateRecords depende da ordem: backup fora de ordem é ordenado na validação', () => {
+  const out = L.validateBackup({sets: {}, override: {}, sessions: [
+    {date: '2026-10-12', time: '08:00', treino: 'A', sets: 1, percent: 10, items: [{id: 'a1', nome: 'R', series: 1, reps: 5, peso: 12}]},
+    {date: '2026-10-10', time: '08:00', treino: 'A', sets: 1, percent: 10, items: [{id: 'a1', nome: 'R', series: 1, reps: 5, peso: 10}]},
+  ]});
+  assert.deepEqual(out.sessions.map((x) => x.date), ['2026-10-10', '2026-10-12']);
+  assert.deepEqual(L.annotateRecords(out.sessions), [[], ['a1']]);
+});
+test('upsertSession: o mesmo treino no mesmo dia atualiza o registro, outro treino/dia acrescenta', () => {
+  const s1 = {date: '2026-10-10', time: '07:00', treino: 'A', sets: 2, percent: 10};
+  let r = L.upsertSession([], s1);
+  assert.equal(r.replaced, false); assert.equal(r.sessions.length, 1);
+  r = L.upsertSession(r.sessions, {...s1, time: '07:40', sets: 6});
+  assert.equal(r.replaced, true); assert.equal(r.sessions.length, 1); assert.equal(r.sessions[0].sets, 6);
+  r = L.upsertSession(r.sessions, {date: '2026-10-09', time: '09:00', treino: 'A', sets: 1, percent: 5});
+  r = L.upsertSession(r.sessions, {date: '2026-10-10', time: '19:00', treino: 'B', sets: 3, percent: 20});
+  assert.deepEqual(r.sessions.map((x) => x.date + x.treino), ['2026-10-09A', '2026-10-10A', '2026-10-10B']);
+});
+test('removeSession: apaga só o registro indicado (data, treino e hora)', () => {
+  const a = {date: '2026-10-10', time: '07:00', treino: 'A'}, b = {date: '2026-10-10', time: '19:00', treino: 'A'}, c = {date: '2026-10-11', time: '', treino: 'B'};
+  assert.deepEqual(L.removeSession([a, b, c], '2026-10-10', 'A', '19:00'), [a, c]);
+  assert.deepEqual(L.removeSession([a, b, c], '2026-10-11', 'B', ''), [a, b]);
+  assert.deepEqual(L.removeSession([a, b, c], '2026-01-01', 'A', ''), [a, b, c]);
+});
+test('clockTime: hora sempre HH:MM', () => {
+  assert.equal(L.clockTime(new Date(2026, 0, 1, 7, 5)), '07:05');
+  assert.equal(L.clockTime(new Date(2026, 0, 1, 19, 30)), '19:30');
+});
+test('sessionsToCsv: exercício "não vou fazer" entra com 0 séries, sem mudar o cabeçalho', () => {
+  const csv = L.sessionsToCsv([{date: '2026-10-10', time: '07:30', treino: 'A', sets: 2, percent: 40, items: [{id: 'a1', nome: 'Rosca', series: 2, reps: 5, peso: 10}], skipped: [{id: 'a2', nome: 'Concentrada'}]}]);
+  const lines = csv.trimEnd().split('\r\n');
+  assert.equal(lines[0], 'data,hora,treino,exercicio,series_feitas,repeticoes,carga_kg,volume_kg');
+  assert.equal(lines[2], '2026-10-10,07:30,A,Concentrada (não feito),0,,,0');
+});

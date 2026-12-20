@@ -21,6 +21,18 @@ for ex in web:
         nome=ex['imagemAlternativa'].split('/')[-1]
         assert (ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg')).is_file(), nome
         assert f"'{nome}': require(" in data_ts, f'{nome} não está no mapa de imagens do app (native/src/data.ts)'
+# O quadro da ilustração toma a forma da imagem: cada arquivo do app tem a proporção certa em RATIO (native/src/data.ts).
+def jpeg_size(path):
+    b=path.read_bytes(); i=2
+    while i < len(b):
+        assert b[i]==0xFF, path; m=b[i+1]; n=int.from_bytes(b[i+2:i+4],'big')
+        if m in (0xC0,0xC1,0xC2): return int.from_bytes(b[i+7:i+9],'big'), int.from_bytes(b[i+5:i+7],'big')
+        i+=2+n
+    raise AssertionError(path)
+ratios=dict((k,float(v)) for k,v in re.findall(r"'([\w]+\.png)': ([0-9.]+),",data_ts))
+for nome in re.findall(r"'([\w]+\.png)': require\(",data_ts):
+    w,h=jpeg_size(ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg'))
+    assert nome in ratios and abs(ratios[nome]-w/h) < 0.001, f'{nome}: proporção {ratios.get(nome)} ≠ {w}/{h} em RATIO (native/src/data.ts)'
 for f in ['index.html','app.js','data.js','music.js','sounds.js','updates.js','styles.css','sw.js','manifest.webmanifest']:
     assert (ROOT/'site'/f).exists(),f
 for f in ['App.tsx','SoundFX.ts','package.json','app.json','eas.json','src/store.tsx','src/data.ts','src/ui.tsx','src/ZoomView.tsx','src/music/MusicProvider.tsx','src/music/device.ts','src/music/MiniPlayer.tsx','src/screens/HomeScreen.tsx','src/screens/TrainScreen.tsx','src/screens/WorkoutScreen.tsx','src/screens/MusicScreen.tsx','src/screens/ProgressScreen.tsx','src/screens/RadioScreen.tsx','src/radio/api.ts','src/radio/GlobeView.tsx','src/music/BagArt.tsx','src/glyphs.tsx','src/text.tsx','assets/globe/globe.html','metro.config.js']:

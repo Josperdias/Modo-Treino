@@ -185,6 +185,33 @@
     return out;
   }
 
+  /** Hora "HH:MM" sempre com dois dígitos (ordena certo como texto em qualquer aparelho). */
+  function clockTime(d) {
+    const x = d instanceof Date ? d : new Date();
+    return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
+  }
+
+  /** Histórico em ordem cronológica (data e depois hora); empates mantêm a ordem original. Recordes e sequência dependem disso. */
+  function sortSessions(sessions) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const k = (x) => String(x.date || '') + ' ' + String(x.time || '').padStart(5, '0');
+    return list.map((x, i) => ({ x, i })).sort((a, b) => (k(a.x) < k(b.x) ? -1 : k(a.x) > k(b.x) ? 1 : a.i - b.i)).map((o) => o.x);
+  }
+
+  /** Grava o treino do dia: se já há registro do mesmo treino nessa data, ele é ATUALIZADO (nunca duplica). */
+  function upsertSession(sessions, session) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const replaced = list.some((x) => x.date === session.date && x.treino === session.treino);
+    return { sessions: sortSessions(list.filter((x) => !(x.date === session.date && x.treino === session.treino)).concat([session])), replaced };
+  }
+
+  /** Apaga UM registro do histórico: o treino daquela data e hora (só o primeiro que casar, se houver repetidos). */
+  function removeSession(sessions, date, treino, time) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const i = list.findIndex((x) => x.date === date && x.treino === treino && String(x.time || '') === String(time || ''));
+    return i < 0 ? list : list.slice(0, i).concat(list.slice(i + 1));
+  }
+
   /**
    * Para cada sessão (em ordem cronológica = ordem do array), lista os ids de exercícios cuja
    * carga superou TODAS as anteriores. A primeira vez que um exercício é registrado não é recorde.
@@ -488,6 +515,10 @@
       for (const it of items) {
         rows.push([s.date, s.time || '', s.treino, it.nome, it.series, it.reps, it.peso, round1(it.series * it.reps * it.peso)]);
       }
+      // "Não vou fazer": entra na planilha com 0 séries, para o registro ficar completo.
+      for (const sk of Array.isArray(s.skipped) ? s.skipped : []) {
+        rows.push([s.date, s.time || '', s.treino, String(sk.nome || sk.id) + ' (não feito)', 0, '', '', 0]);
+      }
     }
     return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
@@ -564,7 +595,7 @@
       restSet: normalizeRest(obj).restSet,
       sets,
       override,
-      sessions,
+      sessions: sortSessions(sessions),   // em ordem cronológica: recordes e sequência dependem dela
     };
   }
 
@@ -648,6 +679,10 @@
     apkAsset,
     releaseNotes,
     snapshotSession,
+    clockTime,
+    sortSessions,
+    upsertSession,
+    removeSession,
     annotateRecords,
     personalBests,
     totalVolume,

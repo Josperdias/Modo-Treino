@@ -2,20 +2,25 @@ import React, {useState} from 'react';
 import {Alert, ScrollView, StyleSheet, View} from 'react-native';
 import {Text} from '../text';
 import Animated, {FadeInDown, LinearTransition, ZoomIn} from 'react-native-reanimated';
-import {annotateRecords, personalBests, streak as streakDays, totalVolume} from '../../logic';
+import {annotateRecords, personalBests, sortSessions, streak as streakDays, totalVolume, type Session} from '../../logic';
 import {todayKey, useApp} from '../store';
 import {shareCsv} from '../backup';
-import {Btn, Card, CountUp, Icon, Kicker, Pattern, Press} from '../ui';
+import {Btn, Card, Confirm, CountUp, Icon, Kicker, Pattern, Press, useToast} from '../ui';
 import {C, INK, R, T} from '../theme';
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const fmtKg = (n: number) => Number(n || 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
+const dateBR = (d: string) => d.split('-').reverse().join('/');
+/** Linha de resumo do registro: sem "· ·" quando a hora não foi gravada (registros antigos ou importados). */
+export const sessionLine = (x: Session) => [dateBR(x.date), x.time, `${x.sets} séries`, x.volume ? `${fmtKg(x.volume)} kg` : ''].filter(Boolean).join(' · ');
 
 export default function ProgressScreen({onTrain}: {onTrain: () => void}) {
-  const {state} = useApp();
+  const {state, deleteSession} = useApp();
+  const toast = useToast();
   const [open, setOpen] = useState<number | null>(null);
-  const s = state.sessions;
+  const [askDelete, setAskDelete] = useState<Session | null>(null);
+  const s = sortSessions(state.sessions);   // recordes e sequência contam na ordem do calendário
   const records = annotateRecords(s);
   const bests = Object.entries(personalBests(s)).sort((a, b) => b[1].peso - a[1].peso);
   const volume = totalVolume(s);
@@ -73,12 +78,12 @@ export default function ProgressScreen({onTrain}: {onTrain: () => void}) {
               <Animated.View key={`${x.date}-${x.treino}-${i}`} layout={LinearTransition.duration(220)} style={{marginBottom: 4}}>
                 <Card offset={3} style={{padding: 0}}>
                 <Press accessibilityRole="button" accessibilityState={{expanded: isOpen}} aria-expanded={isOpen}
-                  accessibilityLabel={`Treino ${x.treino}, ${x.date.split('-').reverse().join('/')}, ${x.sets} séries. Toque para ${isOpen ? 'recolher' : 'ver o detalhe'}`}
+                  accessibilityLabel={`Treino ${x.treino}, ${dateBR(x.date)}, ${x.sets} séries. Toque para ${isOpen ? 'recolher' : 'ver o detalhe'}`}
                   onPress={() => setOpen(isOpen ? null : i)} style={P.itemHead} quiet scaleTo={0.99}>
                   <View style={[P.tag, {backgroundColor: x.treino === 'A' ? C.pink : C.sky}]}><Text style={P.tagText}>{x.treino}</Text></View>
                   <View style={{flex: 1}}>
                     <Text style={P.itemTitle}>Treino {x.treino}{records[i].length > 0 ? '  ★ RECORDE' : ''}</Text>
-                    <Text style={T.small}>{x.date.split('-').reverse().join('/')} · {x.time} · {x.sets} séries{x.volume ? ` · ${fmtKg(x.volume)} kg` : ''}</Text>
+                    <Text style={T.small}>{sessionLine(x)}</Text>
                   </View>
                   <Text style={P.pct}>{x.percent}%</Text>
                   <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
@@ -91,6 +96,15 @@ export default function ProgressScreen({onTrain}: {onTrain: () => void}) {
                         <Text style={P.detailMeta}>{it.series} × {it.reps} · {it.peso ? `${fmtKg(it.peso)} kg` : 'sem carga'}</Text>
                       </View>
                     )) : <Text style={T.small}>Treino registrado sem detalhe por exercício.</Text>}
+                    {(x.skipped || []).map((k) => (
+                      <View key={`pulado-${k.id}`} style={P.detailRow} accessibilityLabel={`${k.nome}: não feito`}>
+                        <Text style={[P.detailName, P.skipName]}>{k.nome}</Text>
+                        <View style={P.skipChip}><Icon name="close" size={12} color={C.white} /><Text style={P.skipChipText}>NÃO FEITO</Text></View>
+                      </View>
+                    ))}
+                    <Press accessibilityRole="button" accessibilityLabel={`Apagar o registro do treino ${x.treino} de ${dateBR(x.date)}`} onPress={() => setAskDelete(x)} style={P.delete} quiet>
+                      <Icon name="trash-outline" size={16} color="#9B2C4A" /><Text style={P.deleteText}>APAGAR ESTE REGISTRO</Text>
+                    </Press>
                   </View>
                 )}
                 </Card>
@@ -107,6 +121,11 @@ export default function ProgressScreen({onTrain}: {onTrain: () => void}) {
           <Btn text="IR PARA O TREINO" icon="arrow-forward" onPress={onTrain} />
         </View>
       )}
+      <Confirm visible={!!askDelete} danger title="Apagar este registro?"
+        text={askDelete ? `O treino ${askDelete.treino} de ${dateBR(askDelete.date)} sai do histórico, dos recordes e da sequência. Isso não pode ser desfeito.` : ''}
+        confirmLabel="APAGAR" cancelLabel="MANTER"
+        onConfirm={() => { if (askDelete) deleteSession(askDelete); setAskDelete(null); setOpen(null); toast.show('Registro apagado do histórico.'); }}
+        onCancel={() => setAskDelete(null)} />
     </ScrollView>
   );
 }
@@ -142,5 +161,10 @@ const P = StyleSheet.create({
   detailRow: {flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line},
   detailName: {flex: 1, fontSize: 13, fontWeight: '700', color: C.ink},
   detailMeta: {fontSize: 12, color: C.muted, fontWeight: '700'},
+  skipName: {color: '#9B2C4A', textDecorationLine: 'line-through'},
+  skipChip: {flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#E63950', borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3},
+  skipChipText: {fontSize: 10, fontWeight: '900', letterSpacing: 0.6, color: C.white},
+  delete: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, paddingVertical: 10, borderRadius: R.pill, borderWidth: 1.5, borderColor: '#E7B3C1', backgroundColor: '#FBE3E8'},
+  deleteText: {fontSize: 12, fontWeight: '900', letterSpacing: 0.8, color: '#9B2C4A'},
   empty: {alignItems: 'center', backgroundColor: C.card, borderRadius: R.lg, padding: 28, borderWidth: 1.5, borderColor: C.line},
 });

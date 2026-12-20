@@ -1,13 +1,13 @@
 /** Aba BUSCAR: uma caixa só para achar exercícios, fitas (músicas do celular), bags, rádios e treinos já feitos. */
 import React, {useEffect, useMemo, useState} from 'react';
-import {Image, ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, StyleSheet, View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Text, TextInput} from '../text';
 import Animated, {FadeIn, FadeInDown} from 'react-native-reanimated';
 import {formatClock, searchBags, searchExercises, searchSessions, searchTracks} from '../../logic';
 import {EXERCISES, Exercise, flag, imageInfo} from '../data';
 import {useApp} from '../store';
-import {Card, Icon, IconName, Kicker, Pop, Press} from '../ui';
+import {ArtFrame, Card, Icon, IconName, Kicker, Pop, Press} from '../ui';
 import {C, R, T} from '../theme';
 import {MiniTape} from '../music/Cassette';
 import {Track, useMusic} from '../music/MusicProvider';
@@ -147,7 +147,7 @@ export default function SearchScreen({onStartExercise, onEditExercise, onGoBags,
             const info = imageInfo(e, state.persona);
             return (
               <Row key={e.id} label={`Fazer ${e.nome} agora`} onPress={() => { remember(); onStartExercise(e); }}>
-                <View style={S.thumb}><Image source={info.image} resizeMode="contain" style={S.thumbImg} accessibilityLabel={`Ilustração de ${e.nome}`} /></View>
+                <ArtFrame source={info.image} ratio={info.ratio} color={info.frame} maxW={58} maxH={62} pad={2} radius={14} dim={info.status === 'missing'} imgLabel={`Ilustração de ${e.nome}`} />
                 <View style={{flex: 1}}>
                   <Text numberOfLines={2} style={S.name}>{e.nome}</Text>
                   <Text numberOfLines={1} style={T.small}>{e.codigo} · {e.grupo} · {total(e)}×{c.reps}{c.peso ? ` · ${c.peso} kg` : ''}</Text>
@@ -236,6 +236,7 @@ export default function SearchScreen({onStartExercise, onEditExercise, onGoBags,
 }
 
 const S = StyleSheet.create({
+  thumb: {width: 58, height: 58, borderRadius: 14, backgroundColor: '#B4CDF6', borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: 2},
   scroll: {padding: 20, paddingBottom: 170},
   box: {flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderRadius: R.pill, paddingLeft: 16, paddingRight: 6, height: 54, borderWidth: 2, borderColor: C.ink, borderBottomWidth: 4},
   input: {flex: 1, fontSize: 16, color: C.ink},
@@ -251,8 +252,6 @@ const S = StyleSheet.create({
   count: {minWidth: 24, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: C.yellow, borderWidth: 1.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center'},
   countText: {fontSize: 12, fontWeight: '900', color: C.ink},
   row: {flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, marginBottom: 8, backgroundColor: C.card, borderRadius: R.md, borderWidth: 2, borderColor: C.ink, borderBottomWidth: 4},
-  thumb: {width: 58, height: 58, borderRadius: 14, backgroundColor: '#B4CDF6', borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: 2},
-  thumbImg: {width: '100%', height: '100%'},
   name: {fontSize: 15, fontWeight: '800', color: C.ink},
   iconBtn: {width: 40, height: 40, borderRadius: 20, backgroundColor: C.soft, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center'},
   more: {alignSelf: 'center', padding: 10},

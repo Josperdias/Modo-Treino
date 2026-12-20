@@ -248,9 +248,16 @@ test('finalizar treino: histórico com volume e detalhe por exercício; não dup
   assert.match(await entry.locator('.history-items').innerText(), /Rosca direta na barra W[\s\S]*2 × 5 · 10 kg/);
   const saved = (await state(page)).sessions[0];
   assert.equal(saved.volume, 100); assert.equal(saved.items.length, 1);
+  // finalizar de novo no mesmo dia ATUALIZA o registro de hoje (não duplica e não perde as séries feitas depois)
   await go(page, '/treino/A'); await page.click('button[data-finish="A"]');
-  assert.match(await page.locator('#toast').innerText(), /já foi finalizado hoje/);
+  assert.match(await page.locator('#toast').innerText(), /Registro de hoje atualizado/);
   assert.equal((await state(page)).sessions.length, 1);
+  // apagar um registro: pede confirmação e some do histórico
+  await go(page, '/historico');
+  await page.locator('.history-entry summary').first().click();
+  page.once('dialog', (d) => d.accept());
+  await page.click('[data-action="delete-session"]');
+  assert.equal((await state(page)).sessions.length, 0);
   await context.close();
 });
 

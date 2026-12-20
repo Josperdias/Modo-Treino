@@ -40,21 +40,58 @@ const FILES: Record<string, ImageSourcePropType> = {
   'unilateral_vinho.png': require('../assets/exercicios/unilateral_vinho.jpg'),
 };
 
+
+/** Proporção (largura ÷ altura) de cada ilustração: o quadro rosa toma exatamente essa forma, sem faixas vazias. */
+const RATIO: Record<string, number> = {
+  'alta_loira.png': 1.0000,
+  'alta_vinho.png': 0.7500,
+  'barra_w_loira.png': 1.0000,
+  'barra_w_vinho.png': 0.7500,
+  'concentrada_loira.png': 0.7500,
+  'concentrada_vinho.png': 0.7500,
+  'crucifixo_loira.png': 1.0000,
+  'crucifixo_vinho.png': 0.6667,
+  'encolhimento_barra_loira.png': 1.0000,
+  'encolhimento_barra_vinho.png': 0.7500,
+  'frontal_loira.png': 1.0000,
+  'frontal_vinho.png': 0.7500,
+  'lateral_loira.png': 1.0000,
+  'lateral_vinho.png': 0.6667,
+  'martelo_frente_loira.png': 1.0000,
+  'martelo_frente_vinho.png': 0.7500,
+  'martelo_loira.png': 0.7512,
+  'martelo_vinho.png': 0.7500,
+  'pullover_loira.png': 1.0000,
+  'pullover_vinho.png': 0.6667,
+  'scott_loira.png': 1.0000,
+  'scott_vinho.png': 0.7500,
+  'supino_loira.png': 1.0000,
+  'supino_vinho.png': 0.7500,
+  'unilateral_loira.png': 1.0000,
+  'unilateral_vinho.png': 0.7500,
+};
+
 export const file = (name: string): ImageSourcePropType => FILES[name] || FILES['lateral_vinho.png'];
-const asset = (path: string | null) => file(path?.split('/').at(-1) || '');
+export const fileRatio = (name: string): number => RATIO[name] || RATIO['lateral_vinho.png'];
+/** Cor do quadro: rosa para a arte da Camila, azul para a do Josperd (inclusive quando ele aparece no lugar dela). */
+export const FRAME_PINK = '#E9A0BF';
+export const FRAME_BLUE = '#B4CDF6';
+export const frameColor = (name: string): string => (/_loira\.png$/.test(name) ? FRAME_PINK : FRAME_BLUE);
+const base = (path: string | null) => path?.split('/').at(-1) || '';
+const asset = (path: string | null) => file(base(path));
 
 export type ImageStatus = 'ok' | 'fallback' | 'missing';
-export type ImageInfo = {image: ImageSourcePropType; status: ImageStatus; label: string; note: string};
+export type ImageInfo = {image: ImageSourcePropType; ratio: number; frame: string; status: ImageStatus; label: string; note: string};
 
 /** Escolhe a ilustração certa e diz com honestidade quando ela é um substituto ou apenas capa decorativa. */
 export function imageInfo(e: Exercise, persona: Persona): ImageInfo {
-  if (!e.imagem) return {image: file('lateral_vinho.png'), status: 'missing', label: 'SEM IMAGEM DO EXERCÍCIO', note: 'Imagem do movimento indisponível. Josperd aparece apenas como capa.'};
+  if (!e.imagem) return {image: file('lateral_vinho.png'), ratio: fileRatio('lateral_vinho.png'), frame: FRAME_BLUE, status: 'missing', label: 'SEM IMAGEM DO EXERCÍCIO', note: 'Imagem do movimento indisponível. Josperd aparece apenas como capa.'};
   if (persona === 'loira') {
     return e.imagemAlternativa
-      ? {image: asset(e.imagemAlternativa), status: 'ok', label: 'CAMILA CAMOMILA', note: 'Ilustração da Camila'}
-      : {image: asset(e.imagem), status: 'fallback', label: 'CAMILA SEM IMAGEM', note: 'Ilustração da Camila indisponível — exibindo Josperd.'};
+      ? {image: asset(e.imagemAlternativa), ratio: fileRatio(base(e.imagemAlternativa)), frame: frameColor(base(e.imagemAlternativa)), status: 'ok', label: 'CAMILA CAMOMILA', note: 'Ilustração da Camila'}
+      : {image: asset(e.imagem), ratio: fileRatio(base(e.imagem)), frame: FRAME_BLUE, status: 'fallback', label: 'CAMILA SEM IMAGEM', note: 'Ilustração da Camila indisponível — exibindo Josperd.'};
   }
-  return {image: asset(e.imagem), status: 'ok', label: 'JOSPERD', note: 'Ilustração de Josperd'};
+  return {image: asset(e.imagem), ratio: fileRatio(base(e.imagem)), frame: FRAME_BLUE, status: 'ok', label: 'JOSPERD', note: 'Ilustração de Josperd'};
 }
 
 export const personaName = (p: Persona) => (p === 'loira' ? 'Camila Camomila, a ruivinha' : 'Josperd');
