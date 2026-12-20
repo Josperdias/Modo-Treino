@@ -14,12 +14,13 @@ export const EXERCISES = raw as Exercise[];
 const FILES: Record<string, ImageSourcePropType> = {
   'alta_loira.png': require('../assets/exercicios/alta_loira.jpg'),
   'alta_vinho.png': require('../assets/exercicios/alta_vinho.jpg'),
+  'barra_w_loira.png': require('../assets/exercicios/barra_w_loira.jpg'),
   'barra_w_vinho.png': require('../assets/exercicios/barra_w_vinho.jpg'),
   'concentrada_loira.png': require('../assets/exercicios/concentrada_loira.jpg'),
   'concentrada_vinho.png': require('../assets/exercicios/concentrada_vinho.jpg'),
   'crucifixo_loira.png': require('../assets/exercicios/crucifixo_loira.jpg'),
   'crucifixo_vinho.png': require('../assets/exercicios/crucifixo_vinho.jpg'),
-  'encolhimento_loira.png': require('../assets/exercicios/encolhimento_loira.jpg'),
+  'encolhimento_barra_loira.png': require('../assets/exercicios/encolhimento_barra_loira.jpg'),
   'encolhimento_barra_vinho.png': require('../assets/exercicios/encolhimento_barra_vinho.jpg'),
   'frontal_loira.png': require('../assets/exercicios/frontal_loira.jpg'),
   'frontal_vinho.png': require('../assets/exercicios/frontal_vinho.jpg'),
@@ -31,8 +32,11 @@ const FILES: Record<string, ImageSourcePropType> = {
   'martelo_vinho.png': require('../assets/exercicios/martelo_vinho.jpg'),
   'pullover_loira.png': require('../assets/exercicios/pullover_loira.jpg'),
   'pullover_vinho.png': require('../assets/exercicios/pullover_vinho.jpg'),
+  'scott_loira.png': require('../assets/exercicios/scott_loira.jpg'),
   'scott_vinho.png': require('../assets/exercicios/scott_vinho.jpg'),
+  'supino_loira.png': require('../assets/exercicios/supino_loira.jpg'),
   'supino_vinho.png': require('../assets/exercicios/supino_vinho.jpg'),
+  'unilateral_loira.png': require('../assets/exercicios/unilateral_loira.jpg'),
   'unilateral_vinho.png': require('../assets/exercicios/unilateral_vinho.jpg'),
 };
 

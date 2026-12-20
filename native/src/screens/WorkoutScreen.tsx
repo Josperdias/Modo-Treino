@@ -185,7 +185,8 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
     if (!state.notifyWorkout || phase === 'done') { void limparTreino(); return; }
     mostrarTreino({
       kicker: `${ex.codigo} · ${ex.grupo}`, title: ex.nome, persona: state.persona,
-      image: nomeDaImagem(imageInfo(ex, state.persona).image),
+      // Sem arte do movimento (ex.: B3) a capa decorativa NÃO vai para o cartão como se fosse a demonstração: só o personagem.
+      image: imageInfo(ex, state.persona).status === 'missing' ? '' : nomeDaImagem(imageInfo(ex, state.persona).image),
       pill: `Séries feitas: ${cur}/${total}`,
       restEndsAt: resting && !restPaused ? restEnd : 0, restPaused: resting && restPaused, restLeft,
       primaryAction: resting ? (restPaused ? 'resume' : 'pause') : 'serie',
@@ -304,11 +305,12 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
         {top("DESCANSO")}
         <View style={W.center}>
           <Animated.View entering={FadeIn} style={W.next}>
-            <View style={W.nextImgBox}><Image source={ni.image} resizeMode="contain" style={W.nextImg} /></View>
+            <View style={W.nextImgBox}><Image source={ni.image} resizeMode="contain" style={[W.nextImg, ni.status === 'missing' && {opacity: 0.5}]} accessibilityLabel={ni.status === 'missing' ? `${nx.nome}: sem imagem do exercício` : `Ilustração de ${nx.nome}`} /></View>
             <View style={{flex: 1}}>
               <Text style={W.nextOver}>{between ? `PRÓXIMA: SÉRIE ${cur + 1} DE ${total}` : `PRÓXIMO EXERCÍCIO ${st.type === 'exercise' ? st.index + 1 : i + 1}/${list.length}`}</Text>
               <Text style={W.nextName}>{nx.nome.toUpperCase()}</Text>
               <Text style={W.nextMeta}>{app.total(nx)} × {nc.reps} rep. · {nc.peso ? `${nc.peso} kg` : 'carga a definir'}</Text>
+              {ni.status === 'missing' && <Text style={W.nextMissing}>SEM IMAGEM DO EXERCÍCIO</Text>}
             </View>
           </Animated.View>
           <Pulse scale={1.025} duration={1600}><Ring size={230} stroke={14} progress={rest.total ? secs / rest.total : 0} color={C.yellow} track="rgba(255,255,255,.14)">
@@ -417,7 +419,7 @@ export default function WorkoutScreen({treino, startIndex, onClose, onSaved, onO
         <Pop accessibilityRole="button" accessibilityLabel={label} onPress={() => { if (cur < total && !skippedNow) tap(ex, cur + 1); else goNext(i); }} radius={22} offset={5} style={{flex: 1}} innerStyle={W.main}>
           <FitText style={W.mainText}>{label}</FitText><Icon name={cur < total && !skippedNow ? 'checkmark' : 'arrow-forward'} size={22} color={C.ink} />
         </Pop>
-        <Pop accessibilityRole="button" accessibilityLabel="Próximo exercício" disabled={i === list.length - 1} onPress={() => { setI(i + 1); setHelp(false); }} quiet radius={22} offset={4} color={C.card} innerStyle={W.nav}><Icon name="play-skip-forward" size={24} /></Pop>
+        <Pop accessibilityRole="button" accessibilityLabel="Próximo exercício" disabled={i === list.length - 1} onPress={() => { setI(i + 1); setHelp(false); }} quiet radius={22} offset={4} color={C.card} innerStyle={W.nav}><Icon name="play-skip-forward" size={24} color={i === list.length - 1 ? C.muted : C.ink} /></Pop>
       </View>
       <Confirm visible={askSkip} title="Não fazer este exercício?" text={`${ex.nome} fica marcado como NÃO FEITO e não entra no volume do treino. Você ainda pode voltar nele e se arrepender, e eu pergunto de novo ao finalizar.`} confirmLabel="NÃO VOU FAZER" cancelLabel="VOLTAR" danger onConfirm={doSkip} onCancel={() => setAskSkip(false)} />
       <Sheet visible={vid && !!video} onClose={() => setVid(false)} title="Meu vídeo">
@@ -485,6 +487,7 @@ const W = StyleSheet.create({
   nextOver: {fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: C.yellow},
   nextName: {fontSize: 15, fontWeight: '900', color: C.white, marginTop: 4},
   nextMeta: {fontSize: 12, color: '#B7C1E3', marginTop: 3},
+  nextMissing: {fontSize: 10, fontWeight: '900', letterSpacing: 1, color: '#FFC5D3', marginTop: 3},
   clock: {fontSize: 58, fontWeight: '900', color: C.white, letterSpacing: -2},
   clockLabel: {fontSize: 11, fontWeight: '900', letterSpacing: 1.6, color: '#B7C1E3', marginTop: 2},
   pill: {flex: 1, height: 54, borderRadius: R.pill, borderWidth: 2, borderColor: '#4A5580', alignItems: 'center', justifyContent: 'center'},

@@ -118,13 +118,34 @@ test('nenhuma tela chama a Camila de "loira" em texto visível; fallback de arte
     assert.doesNotMatch(await page.locator('body').innerText(), /loira/i, `texto "loira" visível em ${r}`);
   }
   await go(page, '/treino/A');
-  assert.match(await page.locator('.exercise-row', {hasText: 'Rosca direta'}).locator('.availability').innerText(), /versão de Josperd/); // a1 não tem arte da Camila
-  assert.match(await page.locator('.exercise-row', {hasText: 'Rosca concentrada'}).locator('.art-status').innerText(), /CAMILA CAMOMILA/);
+  for (const nome of ['Rosca direta', 'Rosca concentrada', 'Remada curvada unilateral']) // todos os exercícios com movimento têm arte da Camila
+    assert.match(await page.locator('.exercise-row', {hasText: nome}).locator('.art-status').innerText(), /CAMILA CAMOMILA/);
   assert.equal((await state(page)).persona, 'loira');
   await page.reload(); await page.waitForSelector('#main > *');
   assert.match(await page.locator('.profile-pill span').innerText(), /ruivinha/); // persistiu
   await context.close();
+  // Se faltar a arte da Camila em algum exercício, o substituto continua sinalizado (simula a1 sem a arte dela).
+  const sem = await semArteDaCamila('a1');
+  await go(sem.page, '/treino/A');
+  assert.match(await sem.page.locator('.exercise-row', {hasText: 'Rosca direta'}).locator('.availability').innerText(), /versão de Josperd/);
+  await sem.context.close();
 });
+
+/** Página com a Camila escolhida e um data.js em que o exercício `id` não tem a ilustração dela (para testar o aviso de substituto).
+ *  Sem service worker: ele serviria o data.js verdadeiro do cache. */
+async function semArteDaCamila(id) {
+  const context = await browser.newContext({viewport: {width: 1280, height: 900}, serviceWorkers: 'block'});
+  context.setDefaultTimeout(8000);
+  await context.route('https://api.github.com/**', (route) => route.fulfill({status: 200, headers: {'access-control-allow-origin': '*', 'content-type': 'application/json'}, body: '[]'}));
+  await context.route('**/data.js', async (route) => {
+    const src = readFileSync(join(SITE, 'data.js'), 'utf8');
+    const list = JSON.parse(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1)).map((e) => (e.id === id ? {...e, imagemAlternativa: null} : e));
+    await route.fulfill({status: 200, contentType: 'text/javascript', body: 'window.MODO_EXERCISES = ' + JSON.stringify(list) + ';'});
+  });
+  const page = await context.newPage();
+  await go(page, '/'); await page.click('button[data-persona="loira"]');
+  return {context, page};
+}
 
 /* ---------- registro de séries, cargas e descanso ---------- */
 test('marcar série persiste após recarregar e não depende de som ligado', async () => {
@@ -666,11 +687,17 @@ test('modo execução: editar a carga abre por cima, salva e atualiza o card; Ca
   await page.click('[data-g="close"]');
   await go(page, '/ajustes'); await page.click('button[data-persona="loira"]');
   await openGuided(page);
-  assert.match(await page.locator('.g-art .availability').innerText(), /versão de Josperd/); // a1 não tem arte da Camila
-  await page.click('[data-g="next"]');
-  assert.match(await page.locator('.g-art .g-chip').innerText(), /CAMILA CAMOMILA/);
+  assert.match(await page.locator('.g-art .g-chip').innerText(), /CAMILA CAMOMILA/); // a1 agora tem a arte da Camila
+  assert.equal(await page.locator('.g-art .availability').count(), 0);
   assert.doesNotMatch(await page.locator('#guided').innerText(), /loira/i);
   await context.close();
+  const sem = await semArteDaCamila('a1');
+  await openGuided(sem.page);
+  assert.match(await sem.page.locator('.g-art .availability').innerText(), /versão de Josperd/); // sem a arte dela, o substituto é avisado
+  await sem.page.click('[data-g="next"]');
+  assert.match(await sem.page.locator('.g-art .g-chip').innerText(), /CAMILA CAMOMILA/);
+  assert.doesNotMatch(await sem.page.locator('#guided').innerText(), /loira/i);
+  await sem.context.close();
 });
 
 test('ilustração inteira: nenhum corte no modo execução, nas listas, na galeria e na janela de edição', async () => {

@@ -20,7 +20,8 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
   const p = app.progress(treino);
   const list = EXERCISES.filter((x) => x.treino === treino);
   const started = p.sets > 0;
-  const all = p.total > 0 && p.sets >= p.total;
+  // Tudo resolvido (feito ou marcado "não vou fazer"): o modo execução abre direto na tela de concluir, então o botão é REVER.
+  const all = started && p.firstIncomplete < 0;
   const art = imageInfo(list[Math.min(list.length - 1, Math.max(0, p.firstIncomplete))], state.persona);
 
   const finishNow = () => {
@@ -57,7 +58,7 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
           return (
             <Pop key={t} accessibilityRole="tab" accessibilityLabel={`Treino ${t}`} accessibilityState={{selected: on}} onPress={() => onTreino(t)} color={on ? C.ink : C.card} radius={R.lg} offset={on ? 2 : 4} style={{flex: 1}} innerStyle={S.segItem}>
               <Text style={[S.segText, on && {color: C.yellow}]}>TREINO {t}</Text>
-              <Text style={[S.segSub, on && {color: '#C9D1EE'}]}>{t === 'A' ? '6 exercícios' : '8 exercícios'}</Text>
+              <Text style={[S.segSub, on && {color: '#C9D1EE'}]}>{EXERCISES.filter((x) => x.treino === t).length} exercícios</Text>
             </Pop>
           );
         })}
@@ -69,6 +70,7 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
         const done = app.done(e).slice(0, tot).filter(Boolean).length;
         const info = imageInfo(e, state.persona);
         const complete = done >= tot;
+        const pulado = !complete && app.skipped(e);   // "não vou fazer" hoje
         return (
           <Animated.View key={e.id} entering={FadeInDown.delay(60 + i * 45).duration(320)} layout={LinearTransition} style={{marginBottom: 6}}>
             <Pop accessibilityRole="button" accessibilityLabel={`Abrir ${e.nome}`} onPress={() => onStart(treino, i)} color={complete ? '#E3F8EC' : C.card} radius={R.lg} offset={4} quiet innerStyle={S.row}>
@@ -77,9 +79,10 @@ export default function TrainScreen({treino, onBack, onTreino, onStart, onEdit, 
                 <Text style={S.rowName} numberOfLines={2}>{e.nome}</Text>
                 <Text style={T.small}>{tot} × {c.reps} · {c.peso ? `${c.peso} kg` : 'carga a definir'}</Text>
                 {info.status !== 'ok' && <Text style={[T.small, {color: '#A94865', marginTop: 2}]} numberOfLines={1}>{info.status === 'missing' ? 'Sem demonstração' : 'Arte do Josperd'}</Text>}
+                {pulado && <Text style={S.skipNote} numberOfLines={1}>NÃO VOU FAZER HOJE</Text>}
               </View>
-              <View style={[S.badge, complete && S.badgeDone]} accessibilityLabel={`${done} de ${tot} séries`}>
-                {complete ? <Icon name="checkmark" size={18} color={C.green} /> : <Text style={S.badgeText}>{done}/{tot}</Text>}
+              <View style={[S.badge, complete && S.badgeDone, pulado && S.badgeSkip]} accessibilityLabel={pulado ? 'Não vou fazer hoje' : `${done} de ${tot} séries`}>
+                {complete ? <Icon name="checkmark" size={18} color={C.green} /> : pulado ? <Icon name="close" size={18} color={C.white} /> : <Text style={S.badgeText}>{done}/{tot}</Text>}
               </View>
               <Press accessibilityRole="button" accessibilityLabel={`Editar ${e.nome}`} onPress={() => onEdit(e)} style={S.edit} quiet><Icon name="pencil" size={16} color={C.muted} /></Press>
             </Pop>
@@ -117,6 +120,8 @@ const S = StyleSheet.create({
   rowName: {fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 2},
   badge: {minWidth: 46, height: 36, paddingHorizontal: 8, borderRadius: 18, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.ink},
   badgeDone: {backgroundColor: C.mint},
+  badgeSkip: {backgroundColor: '#E63950'},
+  skipNote: {fontSize: 11, fontWeight: '900', letterSpacing: 0.8, color: '#B8243C', marginTop: 2},
   badgeText: {fontSize: 14, fontWeight: '900', color: C.ink},
   edit: {width: 34, height: 34, alignItems: 'center', justifyContent: 'center'},
   note: {fontSize: 11, lineHeight: 17, color: C.muted, marginTop: 18},

@@ -848,6 +848,21 @@ test('"não vou fazer este exercício": confirma ao pular, dá para se arrepende
   await context.close();
 });
 
+test('lista do treino: exercício "não vou fazer" aparece marcado, contagem de exercícios vem dos dados e a Camila tem arte em todos', {skip}, async () => {
+  const {context, page} = await open();
+  await page.getByLabel('Escolher Camila Camomila, a ruivinha').first().click(); await settle(page, 300);
+  await openTreino(page, 'A');
+  assert.match(await body(page), /6 exercícios/); assert.match(await body(page), /8 exercícios/);
+  assert.doesNotMatch(await body(page), /Arte do Josperd/, 'todo exercício com movimento tem a arte da Camila');
+  await startWorkout(page);
+  await page.getByLabel('Não vou fazer Rosca direta na barra W').click();
+  await page.getByLabel('NÃO VOU FAZER', {exact: true}).click(); await settle(page, 500);
+  await page.getByLabel('Sair do modo execução').click(); await settle(page, 400);
+  await page.getByText('NÃO VOU FAZER HOJE').waitFor();
+  assert.equal(await page.getByLabel('Não vou fazer hoje').count(), 1);
+  await context.close();
+});
+
 test('treino: abrir o player pelo mini rádio NÃO fecha o treino (volta ao mesmo exercício) e o "Tocando agora" cabe na tela', {skip}, async () => {
   const {context, page} = await open({seed: {[MUSIC]: musicLib()}, device: {permission: 'granted', tracks: TRACKS}});
   await tab(page, 'Músicas');

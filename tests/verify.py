@@ -13,6 +13,14 @@ for ex in web:
         assert (ROOT/'site'/ex['imagem']).is_file(),ex
     if ex['imagemAlternativa']:
         assert (ROOT/'site'/ex['imagemAlternativa']).is_file(),ex
+# Camila Camomila tem a própria ilustração em todo exercício que tem arte do movimento (a partir da 1.4.17), no site e no app.
+data_ts=(ROOT/'native/src/data.ts').read_text()
+for ex in web:
+    if ex['imagem']:
+        assert ex['imagemAlternativa'], f"{ex['id']}: falta a ilustração da Camila"
+        nome=ex['imagemAlternativa'].split('/')[-1]
+        assert (ROOT/'native/assets/exercicios'/nome.replace('.png','.jpg')).is_file(), nome
+        assert f"'{nome}': require(" in data_ts, f'{nome} não está no mapa de imagens do app (native/src/data.ts)'
 for f in ['index.html','app.js','data.js','music.js','sounds.js','updates.js','styles.css','sw.js','manifest.webmanifest']:
     assert (ROOT/'site'/f).exists(),f
 for f in ['App.tsx','SoundFX.ts','package.json','app.json','eas.json','src/store.tsx','src/data.ts','src/ui.tsx','src/ZoomView.tsx','src/music/MusicProvider.tsx','src/music/device.ts','src/music/MiniPlayer.tsx','src/screens/HomeScreen.tsx','src/screens/TrainScreen.tsx','src/screens/WorkoutScreen.tsx','src/screens/MusicScreen.tsx','src/screens/ProgressScreen.tsx','src/screens/RadioScreen.tsx','src/radio/api.ts','src/radio/GlobeView.tsx','src/music/BagArt.tsx','src/glyphs.tsx','src/text.tsx','assets/globe/globe.html','metro.config.js']:

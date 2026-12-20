@@ -28,12 +28,14 @@ export default function HomeScreen({onOpenTreino, onStart}: Props) {
   const narrow = useNarrow();
   const {state} = app;
   const pA = app.progress('A'), pB = app.progress('B');
-  const next: Treino = pA.sets > 0 && pA.sets < pA.total ? 'A' : pB.sets > 0 && pB.sets < pB.total ? 'B' : 'A';
+  // "Em andamento" = já marcou séries e ainda falta algum exercício (os marcados "não vou fazer" contam como resolvidos).
+  const going = (p: typeof pA) => p.sets > 0 && p.firstIncomplete >= 0;
+  const next: Treino = going(pA) ? 'A' : going(pB) ? 'B' : 'A';
   const pn = next === 'A' ? pA : pB;
-  const started = pn.sets > 0 && pn.sets < pn.total;
+  const started = going(pn);
   const hero = file(state.persona === 'loira' ? 'lateral_loira.png' : 'lateral_vinho.png');
   const stats: [number, string][] = [[state.sessions.length, 'Treinos'], [state.sessions.reduce((a, x) => a + x.sets, 0), 'Séries feitas'], [streakDays(state.sessions, todayKey()), 'Dias seguidos']];
-  const tileArt = (t: Treino) => file(t === 'A' ? (state.persona === 'loira' ? 'martelo_loira.png' : 'martelo_vinho.png') : (state.persona === 'loira' ? 'crucifixo_loira.png' : 'supino_vinho.png'));
+  const tileArt = (t: Treino) => file(t === 'A' ? (state.persona === 'loira' ? 'martelo_loira.png' : 'martelo_vinho.png') : (state.persona === 'loira' ? 'supino_loira.png' : 'supino_vinho.png'));
 
   return (
     <ScrollView contentContainerStyle={H.scroll} showsVerticalScrollIndicator={false}>

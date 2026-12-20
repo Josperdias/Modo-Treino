@@ -2,6 +2,20 @@
 
 Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versionamento semântico.
 
+## [1.4.17] — 2026-12-20
+
+### Camila Camomila com ilustrações novas em todos os exercícios ✿
+- **13 ilustrações novas da Camila** (a ruivinha), no app e no site: rosca direta na barra W, rosca concentrada, rosca martelo, remada curvada unilateral, encolhimento com barra, remada alta, rosca martelo de frente, rosca Scott, supino reto, crucifixo, pullover, elevação frontal e elevação lateral.
+- Os 4 exercícios que antes mostravam a arte do Josperd com aviso quando a Camila estava escolhida (rosca direta, remada unilateral, rosca Scott e supino) agora têm a arte dela. A elevação frontal na polia baixa (B3) continua sem demonstração para os dois personagens.
+- O cartão do Treino B no início usa o supino da Camila (antes usava o crucifixo, por falta da arte).
+
+### Correções no treino
+- **Notificação do treino**: no exercício sem demonstração (B3) o cartão mostrava a capa decorativa como se fosse o movimento; agora mostra só o personagem.
+- **Descanso**: a miniatura do próximo exercício sem demonstração aparece esmaecida e com o aviso "SEM IMAGEM DO EXERCÍCIO".
+- **Lista do treino**: o exercício marcado "não vou fazer" aparece com o selo vermelho e "NÃO VOU FAZER HOJE" (antes parecia só não começado, "0/3"). O botão vira **REVER** quando tudo foi feito ou pulado, e a contagem de exercícios de cada treino vem dos dados (não é mais um número fixo).
+- **Início**: um treino em que só faltam exercícios pulados não aparece mais como "CONTINUAR".
+- **Modo execução**: o botão ⏭ fica apagado no último exercício, como o ⏮ no primeiro.
+
 ## [1.4.16] — 2026-10-20
 
 ### Música da pausa e rodízio só com faixas aprovadas 🎧
